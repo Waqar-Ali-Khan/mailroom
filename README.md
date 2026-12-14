@@ -35,6 +35,14 @@ uv run mailroom report [--outbox outbox] [--subscribers data/subscribers.csv]
 A real send also writes `outbox/sent.json` (each email's id, recipient
 and status); `report` prints how many each group got and any failures.
 
+Guard for Claude Code hooks (reads the tool call as JSON on standard input;
+for `send-email` and `send-batch-emails` it checks every to, cc and bcc address
+and exits 2 with the reason on standard error if any is not a practice address):
+
+```
+echo '{"tool_name":"send-email","tool_input":{"to":"sara.ali@gmail.com"}}' | uv run mailroom guard
+```
+
 Settings: `RESEND_API_URL` (default `http://localhost:4000`) and
 `RESEND_API_KEY` (default `re_practice`). Mailroom refuses any server that
 is not on this machine and any recipient not at @example.com or @resend.dev.
