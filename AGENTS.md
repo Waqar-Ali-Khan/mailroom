@@ -25,6 +25,8 @@ it goes out, and sends it to a practice mail server.
   `checks` job is green. (Step 21)
 - Reviewers read REVIEW.md: Claude reviews every pull request against it,
   and so does any person. (Step 22)
+- Undo a bad merge with a revert pull request, never by deleting the
+  commit, then add the test that would have caught it. (Step 24)
 
 ## Decisions
 - Length means Python's `len()`: the number of Unicode code points.
