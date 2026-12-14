@@ -26,9 +26,21 @@ def write_sent(outcomes: list[Outcome], outbox: Path) -> Path:
     return path
 
 
+class DamagedLog(ValueError):
+    """sent.json exists but is not a list of entries with a recipient and a status."""
+
+
 def read_sent(outbox: Path) -> list[dict[str, Any]]:
-    """Raises FileNotFoundError if nothing has been sent yet."""
-    return json.loads((outbox / SENT_FILE).read_text(encoding="utf-8-sig"))
+    """Raises FileNotFoundError if nothing has been sent yet, DamagedLog if the log is unreadable."""
+    try:
+        entries = json.loads((outbox / SENT_FILE).read_text(encoding="utf-8-sig"))
+    except json.JSONDecodeError as error:
+        raise DamagedLog(str(error)) from error
+    if not isinstance(entries, list) or not all(
+        isinstance(e, dict) and "recipient" in e and "status" in e for e in entries
+    ):
+        raise DamagedLog("expected a list of entries, each with a recipient and a status")
+    return entries
 
 
 @dataclass

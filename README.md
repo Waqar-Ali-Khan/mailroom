@@ -54,7 +54,7 @@ uv run pytest
 ## Layout
 
 - `src/mailroom/` one module per job: `subscribers`, `dates`, `issue`,
-  `checks`, `plan`, `mailer`, `batch`, `sdk`, `report`, `commands` (the only module that prints).
+  `checks`, `plan`, `commands` (the only module that prints).
 - `data/` made-up practice subscribers.
 - `issues/` newsletter issues. `docs/email-rules.md` the rules they follow.
 - `tests/` pytest tests.

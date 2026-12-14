@@ -69,3 +69,28 @@ def test_report_without_a_send_log_is_one_sentence(tmp_path: Path, capsys: pytes
     err = capsys.readouterr().err
     assert len(err.strip().splitlines()) == 1
     assert "mailroom send" in err
+
+
+@pytest.mark.parametrize(
+    "content",
+    ["", "{not json", '[{"id": "e1", "recipient": "tom.becker@example.com"}]', '{"id": "e1"}'],
+    ids=["empty", "not-json", "entry-missing-status", "not-a-list"],
+)
+def test_report_with_a_damaged_send_log_is_one_sentence(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], content: str
+) -> None:
+    (tmp_path / "sent.json").write_text(content, encoding="utf-8")
+    assert main(["report", "--outbox", str(tmp_path)]) == 2
+    err = capsys.readouterr().err
+    assert len(err.strip().splitlines()) == 1
+    assert "damaged" in err
+    assert "mailroom send" in err
+
+
+def test_report_with_a_missing_subscribers_file_is_one_sentence(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_sent([Outcome("tom.becker@example.com", "sent", id="e1")], tmp_path)
+    assert main(["report", "--outbox", str(tmp_path), "--subscribers", str(tmp_path / "nope.csv")]) == 2
+    err = capsys.readouterr().err
+    assert len(err.strip().splitlines()) == 1

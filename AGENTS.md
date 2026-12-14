@@ -9,8 +9,6 @@ it goes out, and sends it to a practice mail server.
 - Never install packages with pip; use `uv add <package>`.
 
 ## How we work
-- Every change goes on a branch and arrives as a pull request that says
-  what changed, why, and how it was tested. Nobody pushes to main.
 - Test first: write or change the test, watch it fail, then make it pass.
 - Never change an expected answer in a test just to make it pass.
 - Keep changes small: one behaviour per step, one commit per step.

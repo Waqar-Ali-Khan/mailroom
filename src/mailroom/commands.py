@@ -17,7 +17,7 @@ from mailroom.issue import Issue, read_issue
 from mailroom.mailer import Mailer, SendFailed, SendRefused, ServerDown, Settings, idempotency_key
 from mailroom.sdk import send_with_sdk
 from mailroom.plan import build_plan, fill_text, write_plan
-from mailroom.report import build_report, read_sent, write_sent
+from mailroom.report import DamagedLog, build_report, read_sent, write_sent
 from mailroom.subscribers import (
     SUBSCRIBERS_FILE,
     BadRows,
@@ -231,6 +231,8 @@ def run(args: argparse.Namespace, run_date: date) -> int:
             entries = read_sent(Path(args.outbox))
         except FileNotFoundError:
             return stop(f"No send log at {Path(args.outbox, 'sent.json').as_posix()}: run mailroom send first.")
+        except DamagedLog:
+            return stop(f"The send log at {Path(args.outbox, 'sent.json').as_posix()} is damaged: run mailroom send again.")
         report = build_report(entries, load_subscribers(args.subscribers))
         print(f"Sent: {report.sent} of {report.total}")
         for group, count in report.by_group.items():
