@@ -1,8 +1,10 @@
 """Mailroom: a small tool for the Kettlebird Tea Steep Club newsletter."""
 
+import argparse
 import csv
 import sys
 from collections import Counter
+from datetime import date, timedelta
 
 SUBSCRIBERS_FILE = "data/subscribers.csv"
 
@@ -23,17 +25,58 @@ def count_with_consent(rows):
     return sum(1 for row in rows if row["consent"].strip())
 
 
+def count_joined_since(rows, run_date, days):
+    """Count rows that joined on or after (run_date - days)."""
+    cutoff = run_date - timedelta(days=days)
+    return sum(1 for row in rows if date.fromisoformat(row["joined_on"]) >= cutoff)
+
+
+def next_send_date(run_date):
+    """The first Monday of the month after run_date."""
+    if run_date.month == 12:
+        first = date(run_date.year + 1, 1, 1)
+    else:
+        first = date(run_date.year, run_date.month + 1, 1)
+    # Monday is weekday 0.
+    return first + timedelta(days=(0 - first.weekday()) % 7)
+
+
+def build_parser():
+    parser = argparse.ArgumentParser(prog="mailroom")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser("subscribers", help="count subscribers")
+    p.add_argument("--since-days", type=int, help="only count people who joined in the last N days")
+    p.add_argument("--run-date", type=date.fromisoformat, help="pretend today is this date (YYYY-MM-DD)")
+
+    p = sub.add_parser("next-send", help="show the next send dates")
+    p.add_argument("--run-date", type=date.fromisoformat, help="pretend today is this date (YYYY-MM-DD)")
+    return parser
+
+
 def main(argv=None):
-    args = sys.argv[1:] if argv is None else argv
-    if args[:1] != ["subscribers"]:
-        print("usage: mailroom.py subscribers")
-        return 2
-    rows = load_subscribers()
-    print(f"Total: {len(rows)}")
-    for group, count in count_by_group(rows).items():
-        print(f"{group}: {count}")
-    print(f"With consent: {count_with_consent(rows)}")
-    return 0
+    args = build_parser().parse_args(argv)
+    # The command line is the only place that reads today's date.
+    run_date = args.run_date or date.today()
+
+    if args.command == "subscribers":
+        rows = load_subscribers()
+        print(f"Total: {len(rows)}")
+        for group, count in count_by_group(rows).items():
+            print(f"{group}: {count}")
+        print(f"With consent: {count_with_consent(rows)}")
+        if args.since_days is not None:
+            joined = count_joined_since(rows, run_date, args.since_days)
+            print(f"Joined in the last {args.since_days} days: {joined}")
+        return 0
+
+    if args.command == "next-send":
+        first = next_send_date(run_date)
+        print(f"Next send: {first}")
+        print(f"Then: {next_send_date(first)}")
+        return 0
+
+    return 2
 
 
 if __name__ == "__main__":
