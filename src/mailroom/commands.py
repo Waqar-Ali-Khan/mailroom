@@ -17,6 +17,7 @@ from mailroom.issue import Issue, read_issue
 from mailroom.mailer import Mailer, SendFailed, SendRefused, ServerDown, Settings, idempotency_key
 from mailroom.sdk import send_with_sdk
 from mailroom.plan import build_plan, fill_text, write_plan
+from mailroom.report import build_report, read_sent, write_sent
 from mailroom.subscribers import (
     SUBSCRIBERS_FILE,
     BadRows,
@@ -71,6 +72,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("fetch", help="look up one sent email on the practice server by id")
     p.add_argument("id", help="the id printed by send-one")
+
+    p = sub.add_parser("report", help="summarise the last send from outbox/sent.json")
+    p.add_argument("--outbox", default="outbox", help="folder holding sent.json (default outbox)")
+    p.add_argument("--subscribers", default=SUBSCRIBERS_FILE, help=f"subscriber CSV (default {SUBSCRIBERS_FILE})")
     return parser
 
 
@@ -163,19 +168,20 @@ def run(args: argparse.Namespace, run_date: date) -> int:
         mode = "one by one" if args.at_once == 1 else f"up to {args.at_once} at once"
         print(f"Sending {len(plan)} emails for {run_date}, {mode}...")
         try:
-            report = asyncio.run(
+            batch = asyncio.run(
                 send_all(
                     plan, Settings.from_env(), latency=args.latency, at_once=args.at_once, issue_path=args.issue
                 )
             )
         except (SendRefused, ServerDown) as error:
             return stop(str(error))
-        outcomes = report.outcomes
+        outcomes = batch.outcomes
+        log = write_sent(outcomes, Path(args.outbox))
         sent = sum(1 for o in outcomes if o.status == "sent")
         for o in outcomes:
             if o.status != "sent":
                 print(f"failed {o.to}: {o.error}")
-        print(f"Sent {sent} of {len(outcomes)} in {report.seconds:.1f} seconds")
+        print(f"Sent {sent} of {len(outcomes)} in {batch.seconds:.1f} seconds (log: {log.as_posix()})")
         return EXIT_OK if sent == len(outcomes) else EXIT_PROBLEMS
 
     if args.command == "send-one":
@@ -219,5 +225,22 @@ def run(args: argparse.Namespace, run_date: date) -> int:
             return EXIT_PROBLEMS
         print(f"{stored.get('id')}: {stored.get('status')} to {', '.join(stored.get('to', []))}: {stored.get('subject')}")
         return EXIT_OK
+
+    if args.command == "report":
+        try:
+            entries = read_sent(Path(args.outbox))
+        except FileNotFoundError:
+            return stop(f"No send log at {Path(args.outbox, 'sent.json').as_posix()}: run mailroom send first.")
+        report = build_report(entries, load_subscribers(args.subscribers))
+        print(f"Sent: {report.sent} of {report.total}")
+        for group, count in report.by_group.items():
+            print(f"{group}: {count}")
+        if not report.failures:
+            print("Failures: none")
+            return EXIT_OK
+        print(f"Failures: {len(report.failures)}")
+        for f in report.failures:
+            print(f"  {f['recipient']}: {f.get('error', f['status'])}")
+        return EXIT_PROBLEMS
 
     return EXIT_STOPPED
