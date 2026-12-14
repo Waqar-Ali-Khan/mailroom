@@ -29,7 +29,11 @@ Sending (needs the practice server: `npx emulate@0.12.3 start --service resend`)
 uv run mailroom send-one issues/issue-01.md --to delivered@resend.dev [--sdk]
 uv run mailroom fetch <id>
 uv run mailroom send issues/issue-01.md --run-date 2026-12-07 --latency 0.3 [--at-once 5]
+uv run mailroom report [--outbox outbox] [--subscribers data/subscribers.csv]
 ```
+
+A real send also writes `outbox/sent.json` (each email's id, recipient
+and status); `report` prints how many each group got and any failures.
 
 Settings: `RESEND_API_URL` (default `http://localhost:4000`) and
 `RESEND_API_KEY` (default `re_practice`). Mailroom refuses any server that
@@ -50,7 +54,7 @@ uv run pytest
 ## Layout
 
 - `src/mailroom/` one module per job: `subscribers`, `dates`, `issue`,
-  `checks`, `plan`, `commands` (the only module that prints).
+  `checks`, `plan`, `mailer`, `batch`, `sdk`, `report`, `commands` (the only module that prints).
 - `data/` made-up practice subscribers.
 - `issues/` newsletter issues. `docs/email-rules.md` the rules they follow.
 - `tests/` pytest tests.
