@@ -6,6 +6,7 @@ all (missing file, wrong columns, bad arguments).
 
 import argparse
 import asyncio
+import json
 import sys
 from datetime import date
 from pathlib import Path
@@ -13,6 +14,7 @@ from pathlib import Path
 from mailroom.batch import send_all
 from mailroom.checks import check_issue
 from mailroom.dates import next_send_date
+from mailroom.guard import refusals
 from mailroom.issue import Issue, read_issue
 from mailroom.mailer import Mailer, SendFailed, SendRefused, ServerDown, Settings, idempotency_key
 from mailroom.sdk import send_with_sdk
@@ -69,6 +71,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--first-name", default="there", help="name for {{first_name}} (default: there)")
     p.add_argument("--sdk", action="store_true", help="send through the official resend package instead")
 
+    sub.add_parser(
+        "guard",
+        help="read a Claude Code hook's tool call (JSON on stdin); exit 2 if an email goes to a non-practice address",
+    )
+
     p = sub.add_parser("fetch", help="look up one sent email on the practice server by id")
     p.add_argument("id", help="the id printed by send-one")
     return parser
@@ -82,6 +89,15 @@ def stop(message: str) -> int:
     """Print one plain sentence to stderr; no traceback."""
     print(message, file=sys.stderr)
     return EXIT_STOPPED
+
+
+def read_stdin() -> str:
+    """Standard input as text. Read the bytes as utf-8-sig when we can: Windows
+    PowerShell puts a BOM in front of piped text, whatever the console encoding."""
+    buffer = getattr(sys.stdin, "buffer", None)
+    if buffer is not None:
+        return buffer.read().decode("utf-8-sig")
+    return sys.stdin.read().removeprefix("\ufeff")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -219,5 +235,17 @@ def run(args: argparse.Namespace, run_date: date) -> int:
             return EXIT_PROBLEMS
         print(f"{stored.get('id')}: {stored.get('status')} to {', '.join(stored.get('to', []))}: {stored.get('subject')}")
         return EXIT_OK
+
+    if args.command == "guard":
+        try:
+            call = json.loads(read_stdin())
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return stop("Cannot read the hook's tool call: expected JSON on standard input.")
+        if not isinstance(call, dict) or not isinstance(call.get("tool_input", {}), dict):
+            return stop("Cannot read the hook's tool call: expected a JSON object with tool_name and tool_input.")
+        problems = refusals(str(call.get("tool_name", "")), call.get("tool_input") or {})
+        for problem in problems:
+            print(problem, file=sys.stderr)
+        return EXIT_STOPPED if problems else EXIT_OK
 
     return EXIT_STOPPED
