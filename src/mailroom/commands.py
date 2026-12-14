@@ -6,7 +6,13 @@ from datetime import date
 from mailroom.checks import check_issue
 from mailroom.dates import next_send_date
 from mailroom.issue import read_issue
-from mailroom.subscribers import count_by_group, count_joined_since, count_with_consent, load_subscribers
+from mailroom.subscribers import (
+    count_by_group,
+    count_joined_since,
+    count_with_consent,
+    import_subscribers,
+    load_subscribers,
+)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -22,6 +28,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("check", help="check an issue file against the email rules")
     p.add_argument("issue", help="path to the issue file, e.g. issues/issue-01.md")
+
+    p = sub.add_parser("import", help="check a CSV of new sign-ups, row by row")
+    p.add_argument("file", help="path to the CSV, e.g. data/new-signups.csv")
     return parser
 
 
@@ -54,5 +63,14 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         print("OK")
         return 0
+
+    if args.command == "import":
+        results = import_subscribers(args.file)
+        for r in results:
+            if r.ok:
+                print(f"accepted {r.name}")
+            else:
+                print(f"rejected {r.name}: {'; '.join(r.problems)}")
+        return 0 if all(r.ok for r in results) else 1
 
     return 2

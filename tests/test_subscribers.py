@@ -9,7 +9,10 @@ RUN_DATE = date(2026, 11, 20)
 
 
 def joined(day: date) -> list[Subscriber]:
-    return [Subscriber("A", "B", "a.b@example.com", "tea-curious", day, "waitlist form")]
+    s = Subscriber(
+        first_name="A", last_name="B", email="a.b@example.com", group="tea-curious", joined_on=day, consent="waitlist form"
+    )
+    return [s]
 
 
 @pytest.fixture
