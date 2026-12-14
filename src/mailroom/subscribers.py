@@ -48,16 +48,47 @@ def describe(error: ValidationError) -> list[str]:
     return [f"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}" for e in error.errors()]
 
 
-def import_subscribers(path: str) -> list[RowResult]:
-    """Validate every row; never stop at the first bad one."""
+ALLOWED_DOMAIN = "@example.com"
+
+
+def own_rule_problems(subscriber: Subscriber, run_date: date) -> list[str]:
+    """Our own rules, on top of the schema.
+
+    The date rule cannot live in the model: a model only sees the row, and
+    "joined after the run date" depends on *when* we run. Putting date.today()
+    inside the model would make the same row valid one day and invalid the
+    next, and would break the rule that only the command line reads today.
+    So the run date is passed in here. The domain rule could live in the
+    model, but it is a Kettlebird policy rather than the shape of an address,
+    so it sits with the other policy rule.
+    """
+    problems: list[str] = []
+    if not subscriber.email.lower().endswith(ALLOWED_DOMAIN):
+        problems.append(f"email: must be an {ALLOWED_DOMAIN} address (practice data only)")
+    if subscriber.joined_on > run_date:
+        problems.append(f"joined_on: {subscriber.joined_on} is after the run date {run_date}")
+    return problems
+
+
+def import_subscribers(path: str, run_date: date | None = None) -> list[RowResult]:
+    """Validate every row; never stop at the first bad one.
+
+    With a run_date, our own rules are checked too.
+    """
     results: list[RowResult] = []
     with open(path, newline="", encoding="utf-8") as f:
         for line, row in enumerate(csv.DictReader(f), start=2):
             name = f"{row.get('first_name', '')} {row.get('last_name', '')}".strip()
             try:
-                results.append(RowResult(line, name, Subscriber.model_validate(row)))
+                subscriber = Subscriber.model_validate(row)
             except ValidationError as error:
                 results.append(RowResult(line, name, problems=describe(error)))
+                continue
+            problems = own_rule_problems(subscriber, run_date) if run_date else []
+            if problems:
+                results.append(RowResult(line, name, problems=problems))
+            else:
+                results.append(RowResult(line, name, subscriber))
     return results
 
 

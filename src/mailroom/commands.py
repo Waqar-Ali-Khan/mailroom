@@ -31,6 +31,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("import", help="check a CSV of new sign-ups, row by row")
     p.add_argument("file", help="path to the CSV, e.g. data/new-signups.csv")
+    p.add_argument("--run-date", type=date.fromisoformat, help="pretend today is this date (YYYY-MM-DD)")
     return parser
 
 
@@ -65,7 +66,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "import":
-        results = import_subscribers(args.file)
+        results = import_subscribers(args.file, run_date=run_date)
         for r in results:
             if r.ok:
                 print(f"accepted {r.name}")
