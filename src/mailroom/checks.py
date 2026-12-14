@@ -1,5 +1,7 @@
 """The rules in docs/email-rules.md. Each check returns a list of problems (empty = fine)."""
 
+import re
+
 from mailroom.issue import LINK_PATTERN, header_value, issue_body
 
 SUBJECT_LIMIT = 50
@@ -58,6 +60,23 @@ def check_footer(issue_text: str) -> list[str]:
     return problems
 
 
+def normalize(text: str) -> str:
+    """Lower case, letters and digits only, single spaces: for comparing wording."""
+    return " ".join(re.sub(r"[\W_]", " ", text.lower()).split())
+
+
+def check_preview_not_subject(issue_text: str) -> list[str]:
+    """Rule 6: the preview must not repeat the subject (inbox shows both side by side)."""
+    subject = header_value(issue_text, "Subject")
+    preview = header_value(issue_text, "Preview")
+    if not subject or not preview:
+        return []  # rules 1 and 2 already report a missing or empty line
+    # Pad with spaces so only whole words match: "Hi" is not inside "this".
+    if f" {normalize(subject)} " in f" {normalize(preview)} ":
+        return ["Preview repeats the subject: use the preview to say something new"]
+    return []
+
+
 def check_issue(issue_text: str) -> list[str]:
     """Run every rule; return all problems in rule order."""
     return (
@@ -66,4 +85,5 @@ def check_issue(issue_text: str) -> list[str]:
         + check_greeting(issue_text)
         + check_links(issue_text)
         + check_footer(issue_text)
+        + check_preview_not_subject(issue_text)
     )
