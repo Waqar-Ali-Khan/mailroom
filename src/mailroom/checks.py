@@ -42,11 +42,16 @@ def check_greeting(issue_text: str) -> list[str]:
 
 
 def check_links(issue_text: str) -> list[str]:
-    """Rule 4: exactly one main link. http:// counts as a link too."""
-    count = len(LINK_PATTERN.findall(issue_body(issue_text)))
-    if count != 1:
-        return [f"Links: found {count} links, expected exactly 1"]
-    return []
+    """Rule 4: exactly one main link, and it is https. http:// counts as a link
+    too, and is a problem of its own: two links, one http, is two problems."""
+    links = LINK_PATTERN.findall(issue_body(issue_text))
+    problems: list[str] = []
+    if len(links) != 1:
+        problems.append(f"Links: found {len(links)} links, expected exactly 1")
+    for link in links:
+        if not link.lower().startswith("https://"):
+            problems.append(f"Link is not https: {link} (use https://)")
+    return problems
 
 
 def check_footer(issue_text: str) -> list[str]:
