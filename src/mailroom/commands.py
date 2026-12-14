@@ -5,10 +5,12 @@ all (missing file, wrong columns, bad arguments).
 """
 
 import argparse
+import asyncio
 import sys
 from datetime import date
 from pathlib import Path
 
+from mailroom.batch import send_all
 from mailroom.checks import check_issue
 from mailroom.dates import next_send_date
 from mailroom.issue import Issue, read_issue
@@ -56,6 +58,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--dry-run", action="store_true", help="write outbox/plan.json instead of sending")
     p.add_argument("--subscribers", default=SUBSCRIBERS_FILE, help=f"subscriber CSV (default {SUBSCRIBERS_FILE})")
     p.add_argument("--outbox", default="outbox", help="folder for plan.json (default outbox)")
+    p.add_argument("--latency", type=float, default=0.0, help="pretend each request takes this many extra seconds")
+    p.add_argument("--at-once", type=int, default=1, help="how many emails may be in flight at once (default 1)")
     run_date_option(p)
 
     p = sub.add_parser("send-one", help="send one checked issue to one practice address")
@@ -147,12 +151,26 @@ def run(args: argparse.Namespace, run_date: date) -> int:
                 print(problem)
             print("Not sent: fix the issue first. No plan was written.")
             return EXIT_PROBLEMS
-        if not args.dry_run:
-            return stop("Real sending is not set up yet: use --dry-run to write the plan.")
         plan = build_plan(Issue.from_text(text), load_subscribers(args.subscribers))
-        path = write_plan(plan, Path(args.outbox))
-        print(f"Planned {len(plan)} emails for {run_date}: {path.as_posix()}")
-        return EXIT_OK
+        if args.dry_run:
+            path = write_plan(plan, Path(args.outbox))
+            print(f"Planned {len(plan)} emails for {run_date}: {path.as_posix()}")
+            return EXIT_OK
+        if args.at_once < 1:
+            return stop("--at-once must be 1 or more.")
+        mode = "one by one" if args.at_once == 1 else f"up to {args.at_once} at once"
+        print(f"Sending {len(plan)} emails for {run_date}, {mode}...")
+        try:
+            report = asyncio.run(send_all(plan, Settings.from_env(), latency=args.latency, at_once=args.at_once))
+        except (SendRefused, ServerDown) as error:
+            return stop(str(error))
+        outcomes = report.outcomes
+        sent = sum(1 for o in outcomes if o.status == "sent")
+        for o in outcomes:
+            if o.status != "sent":
+                print(f"failed {o.to}: {o.error}")
+        print(f"Sent {sent} of {len(outcomes)} in {report.seconds:.1f} seconds")
+        return EXIT_OK if sent == len(outcomes) else EXIT_PROBLEMS
 
     if args.command == "send-one":
         try:
