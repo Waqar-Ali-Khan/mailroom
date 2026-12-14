@@ -1,14 +1,9 @@
-from datetime import date
+﻿from datetime import date
 
 import pytest
 
-from mailroom import (
-    count_by_group,
-    count_joined_since,
-    count_with_consent,
-    load_subscribers,
-    next_send_date,
-)
+from mailroom.dates import next_send_date
+from mailroom.subscribers import count_by_group, count_joined_since, count_with_consent, load_subscribers
 
 RUN_DATE = date(2026, 11, 20)
 

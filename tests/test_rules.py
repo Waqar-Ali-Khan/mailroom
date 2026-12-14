@@ -1,10 +1,11 @@
-"""Rules 2-5 from docs/email-rules.md, and the `check` command."""
+﻿"""Rules 2-5 from docs/email-rules.md, and the `check` command."""
 
 from pathlib import Path
 
 import pytest
 
-from mailroom import check_footer, check_greeting, check_issue, check_links, check_preview, main
+from mailroom.checks import check_footer, check_greeting, check_issue, check_links, check_preview
+from mailroom.commands import main
 
 GOOD = Path("issues/issue-01.md").read_text(encoding="utf-8")
 

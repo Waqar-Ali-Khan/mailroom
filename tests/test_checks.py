@@ -1,4 +1,4 @@
-from mailroom import check_subject
+﻿from mailroom.checks import check_subject
 
 
 def issue_with_subject(subject_line):
