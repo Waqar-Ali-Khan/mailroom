@@ -1,12 +1,20 @@
-"""The command line. This is the only module that prints or reads today's date."""
+"""The command line. This is the only module that prints or reads today's date.
+
+Exit codes: 0 all good, 1 problems found (each one reported), 2 cannot run at
+all (missing file, wrong columns, bad arguments).
+"""
 
 import argparse
+import sys
 from datetime import date
 
 from mailroom.checks import check_issue
 from mailroom.dates import next_send_date
 from mailroom.issue import read_issue
 from mailroom.subscribers import (
+    SUBSCRIBERS_FILE,
+    BadRows,
+    FileStopped,
     count_by_group,
     count_joined_since,
     count_with_consent,
@@ -14,33 +22,59 @@ from mailroom.subscribers import (
     load_subscribers,
 )
 
+EXIT_OK, EXIT_PROBLEMS, EXIT_STOPPED = 0, 1, 2
+
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="mailroom", description="Kettlebird Tea Steep Club newsletter tool")
     sub = parser.add_subparsers(dest="command", required=True)
 
+    def run_date_option(p: argparse.ArgumentParser) -> None:
+        p.add_argument("--run-date", type=date.fromisoformat, help="pretend today is this date (YYYY-MM-DD)")
+
     p = sub.add_parser("subscribers", help="count subscribers")
     p.add_argument("--since-days", type=int, help="only count people who joined in the last N days")
-    p.add_argument("--run-date", type=date.fromisoformat, help="pretend today is this date (YYYY-MM-DD)")
+    p.add_argument("--subscribers", default=SUBSCRIBERS_FILE, help=f"subscriber CSV (default {SUBSCRIBERS_FILE})")
+    run_date_option(p)
 
     p = sub.add_parser("next-send", help="show the next send dates")
-    p.add_argument("--run-date", type=date.fromisoformat, help="pretend today is this date (YYYY-MM-DD)")
+    run_date_option(p)
 
     p = sub.add_parser("check", help="check an issue file against the email rules")
     p.add_argument("issue", help="path to the issue file, e.g. issues/issue-01.md")
 
     p = sub.add_parser("import", help="check a CSV of new sign-ups, row by row")
     p.add_argument("file", help="path to the CSV, e.g. data/new-signups.csv")
-    p.add_argument("--run-date", type=date.fromisoformat, help="pretend today is this date (YYYY-MM-DD)")
+    p.add_argument("--strict", action="store_true", help="stop at the first problem")
+    run_date_option(p)
     return parser
+
+
+def plural(count: int, noun: str) -> str:
+    return f"{count} {noun}" if count == 1 else f"{count} {noun}s"
+
+
+def stop(message: str) -> int:
+    """Print one plain sentence to stderr; no traceback."""
+    print(message, file=sys.stderr)
+    return EXIT_STOPPED
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     run_date = getattr(args, "run_date", None) or date.today()
+    try:
+        return run(args, run_date)
+    except FileStopped as error:
+        return stop(str(error))
+    except BadRows as error:
+        print(error, file=sys.stderr)
+        return EXIT_PROBLEMS
 
+
+def run(args: argparse.Namespace, run_date: date) -> int:
     if args.command == "subscribers":
-        rows = load_subscribers()
+        rows = load_subscribers(args.subscribers)
         print(f"Total: {len(rows)}")
         for group, count in count_by_group(rows).items():
             print(f"{group}: {count}")
@@ -48,30 +82,40 @@ def main(argv: list[str] | None = None) -> int:
         if args.since_days is not None:
             joined = count_joined_since(rows, run_date, args.since_days)
             print(f"Joined in the last {args.since_days} days: {joined}")
-        return 0
+        return EXIT_OK
 
     if args.command == "next-send":
         first = next_send_date(run_date)
         print(f"Next send: {first}")
         print(f"Then: {next_send_date(first)}")
-        return 0
+        return EXIT_OK
 
     if args.command == "check":
-        problems = check_issue(read_issue(args.issue))
+        try:
+            text = read_issue(args.issue)
+        except OSError:
+            return stop(f"Cannot read the issue file {args.issue}: check the name and try again.")
+        problems = check_issue(text)
         for problem in problems:
             print(problem)
         if problems:
-            return 1
+            return EXIT_PROBLEMS
         print("OK")
-        return 0
+        return EXIT_OK
 
     if args.command == "import":
-        results = import_subscribers(args.file, run_date=run_date)
+        results = import_subscribers(args.file, run_date=run_date, strict=args.strict)
+        good = sum(1 for r in results if r.ok)
+        problem_count = 0
         for r in results:
             if r.ok:
                 print(f"accepted {r.name}")
-            else:
-                print(f"rejected {r.name}: {'; '.join(r.problems)}")
-        return 0 if all(r.ok for r in results) else 1
+            for p in r.problems:
+                problem_count += 1
+                print(f"rejected {r.name}: {p} (row {r.row})")
+        if args.strict and problem_count:
+            print("stopped at the first problem (--strict)")
+        print(f"{plural(good, 'good subscriber')}, {plural(problem_count, 'problem')}")
+        return EXIT_PROBLEMS if problem_count else EXIT_OK
 
-    return 2
+    return EXIT_STOPPED

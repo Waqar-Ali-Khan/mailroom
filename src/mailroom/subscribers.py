@@ -70,35 +70,75 @@ def own_rule_problems(subscriber: Subscriber, run_date: date) -> list[str]:
     return problems
 
 
-def import_subscribers(path: str, run_date: date | None = None) -> list[RowResult]:
-    """Validate every row; never stop at the first bad one.
+COLUMNS = list(Subscriber.model_fields)
 
-    With a run_date, our own rules are checked too.
+
+class FileStopped(Exception):
+    """The whole file cannot be read (missing file, wrong columns). One plain sentence."""
+
+
+class BadRows(ValueError):
+    """Some rows are invalid. The message names the row and field of each."""
+
+
+def import_subscribers(path: str, run_date: date | None = None, strict: bool = False) -> list[RowResult]:
+    """Validate every row and report all problems; with strict, stop at the first bad row.
+
+    With a run_date, our own rules are checked too. Raises FileStopped when the
+    file is missing or its columns are wrong.
     """
+    try:
+        f = open(path, newline="", encoding="utf-8")
+    except FileNotFoundError:
+        raise FileStopped(f"Cannot find the file {path}: check the name and try again.") from None
+    except OSError as error:
+        raise FileStopped(f"Cannot open the file {path}: {error.strerror}.") from None
+
     results: list[RowResult] = []
-    with open(path, newline="", encoding="utf-8") as f:
-        for line, row in enumerate(csv.DictReader(f), start=2):
-            name = f"{row.get('first_name', '')} {row.get('last_name', '')}".strip()
+    with f:
+        reader = csv.DictReader(f)
+        found = reader.fieldnames or []
+        if found != COLUMNS:
+            missing = [c for c in COLUMNS if c not in found]
+            extra = [c for c in found if c not in COLUMNS]
+            detail = "; ".join(
+                part
+                for part in (
+                    f"missing {', '.join(missing)}" if missing else "",
+                    f"unexpected {', '.join(extra)}" if extra else "",
+                    "same names in a different order" if not missing and not extra else "",
+                )
+                if part
+            )
+            raise FileStopped(f"{path} has the wrong columns ({detail}); expected {','.join(COLUMNS)}.")
+
+        for line, row in enumerate(reader, start=2):
+            name = f"{row.get('first_name') or ''} {row.get('last_name') or ''}".strip()
             try:
                 subscriber = Subscriber.model_validate(row)
+                problems = own_rule_problems(subscriber, run_date) if run_date else []
             except ValidationError as error:
-                results.append(RowResult(line, name, problems=describe(error)))
-                continue
-            problems = own_rule_problems(subscriber, run_date) if run_date else []
+                subscriber, problems = None, describe(error)
             if problems:
                 results.append(RowResult(line, name, problems=problems))
+                if strict:
+                    break
             else:
                 results.append(RowResult(line, name, subscriber))
     return results
 
 
 def load_subscribers(path: str = SUBSCRIBERS_FILE) -> list[Subscriber]:
-    """Read the subscriber CSV. Raises ValueError if any row is invalid."""
+    """Read the subscriber CSV.
+
+    Raises FileStopped for a missing file or wrong columns, and BadRows
+    (naming every bad row and field) if any row is invalid.
+    """
     results = import_subscribers(path)
     bad = [r for r in results if not r.ok]
     if bad:
-        first = bad[0]
-        raise ValueError(f"{path} line {first.row} ({first.name}): {'; '.join(first.problems)}")
+        lines = [f"{path} row {r.row} ({r.name}): {p}" for r in bad for p in r.problems]
+        raise BadRows("\n".join(lines))
     return [r.subscriber for r in results if r.subscriber is not None]
 
 
