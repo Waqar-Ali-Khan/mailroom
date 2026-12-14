@@ -7,10 +7,12 @@ all (missing file, wrong columns, bad arguments).
 import argparse
 import sys
 from datetime import date
+from pathlib import Path
 
 from mailroom.checks import check_issue
 from mailroom.dates import next_send_date
-from mailroom.issue import read_issue
+from mailroom.issue import Issue, read_issue
+from mailroom.plan import build_plan, write_plan
 from mailroom.subscribers import (
     SUBSCRIBERS_FILE,
     BadRows,
@@ -46,6 +48,13 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("import", help="check a CSV of new sign-ups, row by row")
     p.add_argument("file", help="path to the CSV, e.g. data/new-signups.csv")
     p.add_argument("--strict", action="store_true", help="stop at the first problem")
+    run_date_option(p)
+
+    p = sub.add_parser("send", help="check an issue, then plan (or send) one email per subscriber")
+    p.add_argument("issue", help="path to the issue file, e.g. issues/issue-01.md")
+    p.add_argument("--dry-run", action="store_true", help="write outbox/plan.json instead of sending")
+    p.add_argument("--subscribers", default=SUBSCRIBERS_FILE, help=f"subscriber CSV (default {SUBSCRIBERS_FILE})")
+    p.add_argument("--outbox", default="outbox", help="folder for plan.json (default outbox)")
     run_date_option(p)
     return parser
 
@@ -117,5 +126,23 @@ def run(args: argparse.Namespace, run_date: date) -> int:
             print("stopped at the first problem (--strict)")
         print(f"{plural(good, 'good subscriber')}, {plural(problem_count, 'problem')}")
         return EXIT_PROBLEMS if problem_count else EXIT_OK
+
+    if args.command == "send":
+        try:
+            text = read_issue(args.issue)
+        except OSError:
+            return stop(f"Cannot read the issue file {args.issue}: check the name and try again.")
+        problems = check_issue(text)
+        if problems:
+            for problem in problems:
+                print(problem)
+            print("Not sent: fix the issue first. No plan was written.")
+            return EXIT_PROBLEMS
+        if not args.dry_run:
+            return stop("Real sending is not set up yet: use --dry-run to write the plan.")
+        plan = build_plan(Issue.from_text(text), load_subscribers(args.subscribers))
+        path = write_plan(plan, Path(args.outbox))
+        print(f"Planned {len(plan)} emails for {run_date}: {path.as_posix()}")
+        return EXIT_OK
 
     return EXIT_STOPPED
