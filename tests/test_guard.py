@@ -110,3 +110,30 @@ def test_raw_bytes_with_a_bom_are_read(monkeypatch: pytest.MonkeyPatch) -> None:
     stdin = io.TextIOWrapper(io.BytesIO(b"\xef\xbb\xbf" + payload + b"\r\n"), encoding="cp1252")
     monkeypatch.setattr("sys.stdin", stdin)
     assert main(["guard"]) == 0
+
+
+@pytest.mark.parametrize(
+    "to",
+    [
+        "sara.ali@gmail.com, delivered@resend.dev",
+        "sara.ali@gmail.com; delivered@resend.dev",
+        "Sara Ali <sara.ali@gmail.com>, Ops <delivered@resend.dev>",
+        ["ok@example.com", "sara.ali@gmail.com,delivered@resend.dev"],
+    ],
+    ids=["comma", "semicolon", "display-names", "inside-a-list"],
+)
+def test_several_addresses_in_one_string_are_each_checked(
+    to: object, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Review of #9: "gmail, resend.dev" must not pass as one address ending in @resend.dev."""
+    assert run_guard(hook("send-email", {**SEND, "to": to}), monkeypatch) == 2
+    assert "Refusing to send to sara.ali@gmail.com" in capsys.readouterr().err
+
+
+def test_an_address_hiding_another_at_sign_is_refused() -> None:
+    """Whatever is left after splitting must be one plain address."""
+    assert refusals("send-email", {"to": "sara.ali@gmail.com delivered@resend.dev"}) != []
+
+
+def test_comma_separated_practice_addresses_exit_0(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert run_guard(hook("send-email", {**SEND, "to": "a@example.com, delivered@resend.dev"}), monkeypatch) == 0

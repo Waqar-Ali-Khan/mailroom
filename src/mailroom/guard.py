@@ -19,6 +19,7 @@ SEND_ONE = "send-email"
 SEND_BATCH = "send-batch-emails"
 ADDRESS_FIELDS = ("to", "cc", "bcc")
 ANGLE_ADDRESS = re.compile(r"<([^<>]+)>\s*$")
+SEPARATORS = re.compile(r"[,;]")
 
 
 def short_name(tool_name: str) -> str:
@@ -27,17 +28,26 @@ def short_name(tool_name: str) -> str:
 
 
 def recipients(email: dict[str, Any]) -> list[str]:
-    """Every to, cc and bcc address, whether given as one string or a list.
+    """Every to, cc and bcc address, whether given as one string, a list, or a
+    string of several separated by commas or semicolons (each is checked).
     "Sara Ali <sara.ali@gmail.com>" counts as sara.ali@gmail.com."""
     found: list[str] = []
     for field in ADDRESS_FIELDS:
         value = email.get(field)
         values = value if isinstance(value, list) else [value] if value else []
         for item in values:
-            text = str(item).strip()
-            match = ANGLE_ADDRESS.search(text)
-            found.append(match.group(1).strip() if match else text)
+            for part in SEPARATORS.split(str(item)):
+                text = part.strip()
+                if not text:
+                    continue
+                match = ANGLE_ADDRESS.search(text)
+                found.append(match.group(1).strip() if match else text)
     return found
+
+
+def is_one_plain_address(address: str) -> bool:
+    """Exactly one @ and no spaces: anything else may hide a second address."""
+    return address.count("@") == 1 and not any(c.isspace() for c in address)
 
 
 def refusals(tool_name: str, tool_input: dict[str, Any]) -> list[str]:
@@ -58,6 +68,9 @@ def refusals(tool_name: str, tool_input: dict[str, Any]) -> list[str]:
         if not addresses:
             problems.append(f"Refusing {name}: an email has no recipient to check.")
         for address in addresses:
+            if not is_one_plain_address(address):
+                problems.append(f"Refusing to send to {address!r}: give one plain address per entry.")
+                continue
             try:
                 check_recipient(address)
             except SendRefused as error:
