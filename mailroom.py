@@ -41,6 +41,29 @@ def next_send_date(run_date):
     return first + timedelta(days=(0 - first.weekday()) % 7)
 
 
+SUBJECT_LIMIT = 50
+
+
+def header_value(issue_text, name):
+    """Return the text after `Name:` on its header line, or None if there is no such line."""
+    for line in issue_text.splitlines():
+        if line.startswith(f"{name}:"):
+            return line[len(name) + 1 :].strip()
+    return None
+
+
+def check_subject(issue_text):
+    """Rule 1: a Subject line of 50 characters or fewer. Returns a list of problems."""
+    subject = header_value(issue_text, "Subject")
+    if subject is None:
+        return ["Subject is missing: the issue must start with a 'Subject:' line"]
+    if subject == "":
+        return ["Subject is empty"]
+    if len(subject) > SUBJECT_LIMIT:
+        return [f"Subject is too long: {len(subject)} characters (limit {SUBJECT_LIMIT})"]
+    return []
+
+
 def build_parser():
     parser = argparse.ArgumentParser(prog="mailroom")
     sub = parser.add_subparsers(dest="command", required=True)
