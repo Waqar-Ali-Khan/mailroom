@@ -15,6 +15,17 @@ it goes out, and sends it to a practice mail server.
 - Before each run, write a prediction in `notes/predictions.md`.
   Never edit a prediction after the run.
 
+## Pull requests
+- Every change goes on a branch and arrives as a pull request. Nobody
+  pushes to main. (Step 19)
+- A pull request shows its evidence: the real output of `uv run pytest`,
+  `uv run pyright` and `uv run mailroom check`, pasted, not summarised.
+  The template in `.github/pull_request_template.md` asks for it. (Step 20)
+- The checks must pass before a merge: GitHub blocks main until the
+  `checks` job is green. (Step 21)
+- Reviewers read REVIEW.md: Claude reviews every pull request against it,
+  and so does any person. (Step 22)
+
 ## Decisions
 - Length means Python's `len()`: the number of Unicode code points.
   "👍🏽 Thanks for joining" is 21, not the 20 a reader sees and not its
