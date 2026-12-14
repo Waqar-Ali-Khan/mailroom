@@ -1,12 +1,9 @@
 """The rules in docs/email-rules.md. Each check returns a list of problems (empty = fine)."""
 
-import re
-
-from mailroom.issue import header_value, issue_body
+from mailroom.issue import LINK_PATTERN, header_value, issue_body
 
 SUBJECT_LIMIT = 50
 PREVIEW_LIMIT = 90
-LINK_PATTERN = re.compile(r"https?://[^\s)\]>]+")
 FOOTER_START = ("You're getting this because", "You’re getting this because")
 FOOTER_UNSUBSCRIBE = "Unsubscribe: {{unsubscribe_url}}"
 

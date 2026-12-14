@@ -1,11 +1,15 @@
-﻿from datetime import date
+from datetime import date
 
 import pytest
 
 from mailroom.dates import next_send_date
-from mailroom.subscribers import count_by_group, count_joined_since, count_with_consent, load_subscribers
+from mailroom.subscribers import Subscriber, count_by_group, count_joined_since, count_with_consent, load_subscribers
 
 RUN_DATE = date(2026, 11, 20)
+
+
+def joined(day: date) -> list[Subscriber]:
+    return [Subscriber("A", "B", "a.b@example.com", "tea-curious", day, "waitlist form")]
 
 
 @pytest.fixture
@@ -34,11 +38,11 @@ def test_seven_joined_in_the_last_30_days(rows):
 
 
 def test_exactly_30_days_ago_counts():
-    assert count_joined_since([{"joined_on": "2026-10-21"}], RUN_DATE, 30) == 1
+    assert count_joined_since(joined(date(2026, 10, 21)), RUN_DATE, 30) == 1
 
 
 def test_31_days_ago_does_not_count():
-    assert count_joined_since([{"joined_on": "2026-10-20"}], RUN_DATE, 30) == 0
+    assert count_joined_since(joined(date(2026, 10, 20)), RUN_DATE, 30) == 0
 
 
 def test_next_send_is_first_monday_of_next_month():
