@@ -34,7 +34,7 @@ def read_sent(outbox: Path) -> list[dict[str, Any]]:
     """Raises FileNotFoundError if nothing has been sent yet, DamagedLog if the log is unreadable."""
     try:
         entries = json.loads((outbox / SENT_FILE).read_text(encoding="utf-8-sig"))
-    except json.JSONDecodeError as error:
+    except (json.JSONDecodeError, UnicodeDecodeError) as error:
         raise DamagedLog(str(error)) from error
     if not isinstance(entries, list) or not all(
         isinstance(e, dict) and "recipient" in e and "status" in e for e in entries

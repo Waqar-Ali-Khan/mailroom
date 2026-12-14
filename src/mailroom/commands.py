@@ -176,11 +176,17 @@ def run(args: argparse.Namespace, run_date: date) -> int:
         except (SendRefused, ServerDown) as error:
             return stop(str(error))
         outcomes = batch.outcomes
-        log = write_sent(outcomes, Path(args.outbox))
         sent = sum(1 for o in outcomes if o.status == "sent")
         for o in outcomes:
             if o.status != "sent":
                 print(f"failed {o.to}: {o.error}")
+        try:
+            log = write_sent(outcomes, Path(args.outbox))
+        except OSError:
+            # The emails have already gone: report them, then say the log is missing.
+            print(f"Sent {sent} of {len(outcomes)} in {batch.seconds:.1f} seconds")
+            stop(f"The send log could not be written to {Path(args.outbox, 'sent.json').as_posix()}: check that folder.")
+            return EXIT_PROBLEMS
         print(f"Sent {sent} of {len(outcomes)} in {batch.seconds:.1f} seconds (log: {log.as_posix()})")
         return EXIT_OK if sent == len(outcomes) else EXIT_PROBLEMS
 
@@ -233,6 +239,8 @@ def run(args: argparse.Namespace, run_date: date) -> int:
             return stop(f"No send log at {Path(args.outbox, 'sent.json').as_posix()}: run mailroom send first.")
         except DamagedLog:
             return stop(f"The send log at {Path(args.outbox, 'sent.json').as_posix()} is damaged: run mailroom send again.")
+        except OSError:
+            return stop(f"Cannot read the send log at {Path(args.outbox, 'sent.json').as_posix()}: check that folder.")
         report = build_report(entries, load_subscribers(args.subscribers))
         print(f"Sent: {report.sent} of {report.total}")
         for group, count in report.by_group.items():

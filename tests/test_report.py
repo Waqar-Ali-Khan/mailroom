@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from mailroom.batch import Outcome
+from mailroom.batch import BatchReport, Outcome
 from mailroom.commands import main
 from mailroom.report import build_report, read_sent, write_sent
 from mailroom.subscribers import load_subscribers
@@ -85,6 +85,35 @@ def test_report_with_a_damaged_send_log_is_one_sentence(
     assert len(err.strip().splitlines()) == 1
     assert "damaged" in err
     assert "mailroom send" in err
+
+
+def test_report_with_a_send_log_that_is_not_utf8_is_one_sentence(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "sent.json").write_bytes(b"\xff\xfe[\x00")  # saved as UTF-16 by some Windows tool
+    assert main(["report", "--outbox", str(tmp_path)]) == 2
+    err = capsys.readouterr().err
+    assert len(err.strip().splitlines()) == 1
+    assert "damaged" in err
+
+
+def test_send_still_prints_the_summary_when_the_log_cannot_be_written(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The emails have already gone: say so, then say in one sentence the log was not written."""
+
+    async def pretend_send(plan: list[object], *args: object, **kwargs: object) -> BatchReport:
+        return BatchReport([Outcome("ayesha.khan@example.com", "sent", id="e1")] * len(plan), 0.1)
+
+    monkeypatch.setattr("mailroom.commands.send_all", pretend_send)
+    not_a_folder = tmp_path / "outbox"
+    not_a_folder.write_text("I am a file, not a folder", encoding="utf-8")
+    code = main(["send", "issues/issue-01.md", "--run-date", "2026-12-07", "--outbox", str(not_a_folder)])
+    out, err = capsys.readouterr()
+    assert code == 1
+    assert "Sent 24 of 24" in out
+    assert len(err.strip().splitlines()) == 1
+    assert "could not be written" in err
 
 
 def test_report_with_a_missing_subscribers_file_is_one_sentence(
