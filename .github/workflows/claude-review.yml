@@ -1,0 +1,52 @@
+name: claude-review
+
+# Step 22: Claude reviews every pull request against REVIEW.md.
+# It signs in with the CLAUDE_CODE_OAUTH_TOKEN repository secret.
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened]
+
+jobs:
+  review:
+    name: claude-review
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      - name: Review against REVIEW.md
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          use_sticky_comment: true
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            You are reviewing a pull request for Mailroom, a small Python
+            newsletter tool. The PR branch is checked out in the current
+            directory.
+
+            1. Read REVIEW.md and AGENTS.md first. REVIEW.md is your checklist.
+               If REVIEW.md is missing on this branch, review against AGENTS.md.
+            2. Read the change with `gh pr diff` and the description with
+               `gh pr view`.
+            3. Check the change against REVIEW.md, starting with section 1
+               ("Rules no test can catch"). Do not re-run tests: the
+               separate "checks" job already does that.
+            4. For each real problem, leave an inline comment on the line,
+               naming the REVIEW.md rule it breaks and the fix.
+            5. Finish with one summary comment on the PR: a verdict
+               (looks good / changes needed), then the problems found, most
+               important first. If nothing is wrong, say so in one line.
+               Do not invent problems.
+
+          claude_args: |
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
