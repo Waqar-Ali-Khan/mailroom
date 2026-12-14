@@ -88,7 +88,7 @@ def import_subscribers(path: str, run_date: date | None = None, strict: bool = F
     file is missing or its columns are wrong.
     """
     try:
-        f = open(path, newline="", encoding="utf-8")
+        f = open(path, newline="", encoding="utf-8-sig")
     except FileNotFoundError:
         raise FileStopped(f"Cannot find the file {path}: check the name and try again.") from None
     except OSError as error:

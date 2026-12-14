@@ -23,6 +23,18 @@ uv run mailroom import data/new-signups.csv [--run-date YYYY-MM-DD] [--strict]
 uv run mailroom send issues/issue-01.md --dry-run [--run-date YYYY-MM-DD]
 ```
 
+Sending (needs the practice server: `npx emulate@0.12.3 start --service resend`):
+
+```
+uv run mailroom send-one issues/issue-01.md --to delivered@resend.dev [--sdk]
+uv run mailroom fetch <id>
+uv run mailroom send issues/issue-01.md --run-date 2026-12-07 --latency 0.3 [--at-once 5]
+```
+
+Settings: `RESEND_API_URL` (default `http://localhost:4000`) and
+`RESEND_API_KEY` (default `re_practice`). Mailroom refuses any server that
+is not on this machine and any recipient not at @example.com or @resend.dev.
+
 Exit codes: `0` all good, `1` problems found (each one listed),
 `2` cannot run at all (missing file, wrong columns).
 

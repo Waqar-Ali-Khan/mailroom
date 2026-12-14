@@ -9,6 +9,16 @@ from mailroom.mailer import EmailNotFound, Mailer, Rejected, ServerDown, Setting
 PRACTICE = Settings("http://localhost:4000", "re_practice")
 
 
+@pytest.fixture(autouse=True)
+def one_try(monkeypatch: pytest.MonkeyPatch) -> None:
+    """These tests are about the messages; retrying is tested in test_retry.py.
+
+    One try keeps the real "nothing on port 4999" tests quick on Windows,
+    where refusing a local connection takes a few seconds.
+    """
+    monkeypatch.setattr("mailroom.mailer.MAX_TRIES", 1)
+
+
 def always(status: int, body: dict[str, object], calls: list[httpx.Request]) -> httpx.MockTransport:
     def handle(request: httpx.Request) -> httpx.Response:
         calls.append(request)

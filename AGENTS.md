@@ -26,6 +26,11 @@ it goes out, and sends it to a practice mail server.
   @example.com or @resend.dev addresses. The code refuses anything else.
 - Never retry a 4xx: the server has said no, and asking again gets the
   same answer (or worse, a duplicate). Show the server's message instead.
+- Retry only no connection, a timeout, 429 or a 5xx: at most 3 tries,
+  waits growing (0.5 s, 1 s).
+- Every send carries an idempotency key built from the issue and the
+  recipient (`issue-01/ayesha.khan@example.com`), so retries never duplicate.
+- Read text files as `utf-8-sig`: Windows tools often add a BOM.
 - Tests never need the practice server running (use httpx.MockTransport).
 
 ## Data

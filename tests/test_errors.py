@@ -63,6 +63,24 @@ def test_strict_stops_at_the_first_problem(capsys: pytest.CaptureFixture[str]) -
     assert out.strip().splitlines()[-1] == "1 good subscriber, 1 problem"
 
 
+def test_csv_saved_by_excel_with_a_bom_still_reads(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    # Excel and Notepad on Windows often start UTF-8 files with an invisible BOM.
+    csv_file = tmp_path / "excel.csv"
+    csv_file.write_text(
+        HEADER + "Maria,Lopez,maria.lopez@example.com,tea-curious,2026-11-02,waitlist form\n", encoding="utf-8-sig"
+    )
+    code, out, _ = run(capsys, "import", str(csv_file), "--run-date", "2026-11-20")
+    assert code == 0
+    assert "accepted Maria Lopez" in out
+
+
+def test_issue_saved_with_a_bom_still_checks(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    issue = tmp_path / "issue.md"
+    issue.write_text(Path("issues/issue-01.md").read_text(encoding="utf-8"), encoding="utf-8-sig")
+    code, out, _ = run(capsys, "check", str(issue))
+    assert (code, out.strip()) == (0, "OK")
+
+
 def test_bad_date_in_subscribers_is_reported_not_a_traceback(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

@@ -3,7 +3,8 @@
 `latency` adds a pause before each request, to stand in for a slow
 network (the practice server answers instantly). A semaphore keeps at
 most `at_once` requests in flight, and asyncio.gather returns the results
-in plan order, whatever order they finish in.
+in plan order, whatever order they finish in. Each email uses the same
+retry rule and idempotency key as Mailer.send.
 """
 
 import asyncio
@@ -13,14 +14,19 @@ from dataclasses import asdict, dataclass
 import httpx
 
 from mailroom.mailer import (
-    FROM_ADDRESS,
-    START_SERVER,
+    FIRST_WAIT,
+    MAX_TRIES,
+    RETRYABLE,
     SendFailed,
     ServerDown,
     Settings,
     check_api_url,
     check_recipient,
+    connection_problem,
+    email_json,
+    idempotency_key,
     raise_for_problem,
+    wait_before_try,
 )
 from mailroom.plan import PlannedEmail
 
@@ -48,11 +54,14 @@ async def send_all(
     latency: float = 0.0,
     at_once: int = 1,
     transport: httpx.AsyncBaseTransport | None = None,
+    issue_path: str | None = None,
+    retry_wait: float = FIRST_WAIT,
 ) -> BatchReport:
     """Send every planned email. Guards run on the whole batch before anything is sent.
 
     The clock starts once the HTTP client exists: on some machines creating
     it takes a second (certificate loading), which is setup, not sending.
+    If every try to every email finds no server, ServerDown is raised.
     """
     if at_once < 1:
         raise ValueError("at_once must be 1 or more")
@@ -68,26 +77,37 @@ async def send_all(
         transport=transport,
     ) as client:
 
+        async def attempt(entry: PlannedEmail) -> str:
+            headers = {"Idempotency-Key": idempotency_key(issue_path, entry["to"])} if issue_path else {}
+            try:
+                response = await client.post(
+                    "/emails", json=email_json(entry["to"], entry["subject"], entry["text"]), headers=headers
+                )
+            except httpx.TransportError as error:
+                raise connection_problem(error, settings.api_url) from None
+            raise_for_problem(response)
+            return response.json()["id"]
+
         async def send_one(entry: PlannedEmail) -> Outcome:
             async with limit:
                 if latency:
                     await asyncio.sleep(latency)
-                try:
-                    response = await client.post(
-                        "/emails",
-                        json={"from": FROM_ADDRESS, "to": entry["to"], "subject": entry["subject"], "text": entry["text"]},
-                    )
-                except httpx.ConnectError:
-                    raise ServerDown(
-                        f"The practice mail server is not running at {settings.api_url}. "
-                        f"Start it in another terminal with: {START_SERVER}"
-                    ) from None
-                try:
-                    raise_for_problem(response)
-                except SendFailed as error:
-                    return Outcome(entry["to"], "failed", error=str(error))
-                return Outcome(entry["to"], "sent", id=response.json()["id"])
+                for try_number in range(1, MAX_TRIES + 1):
+                    try:
+                        return Outcome(entry["to"], "sent", id=await attempt(entry))
+                    except RETRYABLE as error:
+                        if try_number == MAX_TRIES:
+                            return Outcome(entry["to"], "failed", error=str(error))
+                        await asyncio.sleep(wait_before_try(try_number + 1, retry_wait))
+                    except SendFailed as error:
+                        return Outcome(entry["to"], "failed", error=str(error))
+                raise AssertionError("unreachable")
 
         start = time.perf_counter()
         outcomes = list(await asyncio.gather(*(send_one(entry) for entry in plan)))
-        return BatchReport(outcomes, time.perf_counter() - start)
+        seconds = time.perf_counter() - start
+
+    down = [o for o in outcomes if o.error and "not running" in o.error]
+    if outcomes and len(down) == len(outcomes):
+        raise ServerDown(down[0].error or "")
+    return BatchReport(outcomes, seconds)

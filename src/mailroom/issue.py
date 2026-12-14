@@ -8,7 +8,7 @@ HEADER_NAMES = ("Subject", "Preview")
 
 
 def read_issue(path: str) -> str:
-    with open(path, encoding="utf-8") as f:
+    with open(path, encoding="utf-8-sig") as f:
         return f.read()
 
 
