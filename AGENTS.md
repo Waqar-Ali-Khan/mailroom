@@ -15,6 +15,12 @@ it goes out, and sends it to a practice mail server.
 - Before each run, write a prediction in `notes/predictions.md`.
   Never edit a prediction after the run.
 
+## Decisions
+- Length means Python's `len()`: the number of Unicode code points.
+  "👍🏽 Thanks for joining" is 21, not the 20 a reader sees and not its
+  27 UTF-8 bytes. One rule everywhere, simple to test, a little strict on
+  emoji. Pinned by tests in `tests/test_checks.py`.
+
 ## Data
 - `data/` holds made-up practice data only. Never put real people's
   details in this repository.

@@ -40,6 +40,25 @@ def test_no_subject_line_is_one_missing_problem():
     assert "missing" in problems[0]
 
 
+# Step 7: length means Python's len() (code points), recorded in AGENTS.md.
+EMOJI_SUBJECT = "\U0001f44d\U0001f3fd Thanks for joining"  # thumbs up + skin tone
+
+
+def test_length_means_python_len():
+    # A reader sees 20 characters; len() counts 21; UTF-8 is 27 bytes. We use len().
+    assert len(EMOJI_SUBJECT) == 21
+
+
+def test_emoji_subject_at_50_by_len_is_fine():
+    subject = EMOJI_SUBJECT + "!" * (50 - len(EMOJI_SUBJECT))
+    assert check_subject(issue_with_subject(f"Subject: {subject}")) == []
+
+
+def test_emoji_subject_at_51_by_len_is_too_long():
+    subject = EMOJI_SUBJECT + "!" * (51 - len(EMOJI_SUBJECT))
+    assert "too long" in check_subject(issue_with_subject(f"Subject: {subject}"))[0]
+
+
 def test_real_issue_subject_is_fine():
     with open("issues/issue-01.md", encoding="utf-8") as f:
         assert check_subject(f.read()) == []
