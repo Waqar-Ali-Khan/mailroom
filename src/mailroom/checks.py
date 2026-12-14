@@ -11,7 +11,7 @@ FOOTER_START = ("You're getting this because", "You’re getting this because")
 FOOTER_UNSUBSCRIBE = "Unsubscribe: {{unsubscribe_url}}"
 
 
-def check_subject(issue_text):
+def check_subject(issue_text: str) -> list[str]:
     """Rule 1: a Subject line of 50 characters or fewer."""
     subject = header_value(issue_text, "Subject")
     if subject is None:
@@ -23,7 +23,7 @@ def check_subject(issue_text):
     return []
 
 
-def check_preview(issue_text):
+def check_preview(issue_text: str) -> list[str]:
     """Rule 2: a Preview line of 90 characters or fewer."""
     preview = header_value(issue_text, "Preview")
     if preview is None:
@@ -35,14 +35,14 @@ def check_preview(issue_text):
     return []
 
 
-def check_greeting(issue_text):
+def check_greeting(issue_text: str) -> list[str]:
     """Rule 3: greet the reader with {{first_name}}."""
     if "{{first_name}}" not in issue_body(issue_text):
         return ["Greeting is missing: the body must use {{first_name}}"]
     return []
 
 
-def check_links(issue_text):
+def check_links(issue_text: str) -> list[str]:
     """Rule 4: exactly one main link. http:// counts as a link too."""
     count = len(LINK_PATTERN.findall(issue_body(issue_text)))
     if count != 1:
@@ -50,10 +50,10 @@ def check_links(issue_text):
     return []
 
 
-def check_footer(issue_text):
+def check_footer(issue_text: str) -> list[str]:
     """Rule 5: the issue ends with the two-line footer."""
     lines = [line.strip() for line in issue_text.splitlines() if line.strip()]
-    problems = []
+    problems: list[str] = []
     if len(lines) < 2 or not lines[-2].startswith(FOOTER_START):
         problems.append("Footer is missing: the second-to-last line must start \"You're getting this because\"")
     if not lines or FOOTER_UNSUBSCRIBE not in lines[-1]:
@@ -61,7 +61,7 @@ def check_footer(issue_text):
     return problems
 
 
-def check_issue(issue_text):
+def check_issue(issue_text: str) -> list[str]:
     """Run every rule; return all problems in rule order."""
     return (
         check_subject(issue_text)

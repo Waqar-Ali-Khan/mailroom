@@ -9,7 +9,7 @@ from mailroom.issue import read_issue
 from mailroom.subscribers import count_by_group, count_joined_since, count_with_consent, load_subscribers
 
 
-def build_parser():
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="mailroom", description="Kettlebird Tea Steep Club newsletter tool")
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -25,7 +25,7 @@ def build_parser():
     return parser
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     run_date = getattr(args, "run_date", None) or date.today()
 
