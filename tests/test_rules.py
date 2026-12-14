@@ -1,4 +1,4 @@
-"""Rules 2-5 from docs/email-rules.md, and the `check` command."""
+﻿"""Rules 2-6 from docs/email-rules.md, and the `check` command."""
 
 from pathlib import Path
 
@@ -115,6 +115,22 @@ def test_repeat_is_found_whatever_the_case_and_spacing() -> None:
 
 def test_different_preview_is_fine() -> None:
     assert check_preview_not_subject(GOOD) == []
+
+
+def test_subject_inside_another_word_is_not_a_repeat() -> None:
+    """Whole words only: a short subject "Hi" is not repeated by "this" or "chips"."""
+    text = with_preview("This month: chips of oolong and a free tin.").replace(
+        "Subject: The Steep Club opens Monday", "Subject: Hi"
+    )
+    assert "Subject: Hi" in text
+    assert check_preview_not_subject(text) == []
+
+
+def test_short_subject_repeated_as_a_word_is_a_problem() -> None:
+    text = with_preview("Hi there, your first box is on its way.").replace(
+        "Subject: The Steep Club opens Monday", "Subject: Hi"
+    )
+    assert len(check_preview_not_subject(text)) == 1
 
 
 def test_check_issue_includes_the_new_rule() -> None:

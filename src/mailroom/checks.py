@@ -62,7 +62,7 @@ def check_footer(issue_text: str) -> list[str]:
 
 def normalize(text: str) -> str:
     """Lower case, letters and digits only, single spaces: for comparing wording."""
-    return " ".join(re.sub(r"[^\w\s]", " ", text.lower()).split())
+    return " ".join(re.sub(r"[\W_]", " ", text.lower()).split())
 
 
 def check_preview_not_subject(issue_text: str) -> list[str]:
@@ -71,7 +71,8 @@ def check_preview_not_subject(issue_text: str) -> list[str]:
     preview = header_value(issue_text, "Preview")
     if not subject or not preview:
         return []  # rules 1 and 2 already report a missing or empty line
-    if normalize(subject) in normalize(preview):
+    # Pad with spaces so only whole words match: "Hi" is not inside "this".
+    if f" {normalize(subject)} " in f" {normalize(preview)} ":
         return ["Preview repeats the subject: use the preview to say something new"]
     return []
 
