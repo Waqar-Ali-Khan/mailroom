@@ -69,6 +69,36 @@ def test_http_link_still_counts_as_a_link():
     assert "2 links" in check_links(text)[0]
 
 
+def test_http_link_is_a_problem() -> None:
+    """Step 24: rule 4 says https. An http:// link is a problem of its own."""
+    text = GOOD.replace("https://kettlebird.example/steep-club", "http://kettlebird.example/steep-club")
+    problems = check_links(text)
+    assert len(problems) == 1
+    assert "http://kettlebird.example/steep-club" in problems[0]
+    assert "https" in problems[0]
+
+
+def test_two_links_one_http_is_two_problems() -> None:
+    """Too many links, and one of them is not https: both are reported."""
+    text = GOOD.replace(
+        "[Join The Steep Club](https://kettlebird.example/steep-club)",
+        "[Join](https://kettlebird.example/steep-club) [old](http://kettlebird.example/old)",
+    )
+    problems = check_links(text)
+    assert len(problems) == 2
+    assert "2 links" in problems[0]
+    assert "http://kettlebird.example/old" in problems[1]
+
+
+def test_https_link_is_fine() -> None:
+    assert check_links(GOOD) == []
+
+
+def test_every_issue_in_the_repo_uses_https() -> None:
+    for issue in sorted(Path("issues").glob("*.md")):
+        assert check_links(issue.read_text(encoding="utf-8-sig")) == [], issue.name
+
+
 def test_no_link_is_a_problem():
     text = GOOD.replace("[Join The Steep Club](https://kettlebird.example/steep-club)", "Join soon.")
     assert "0 links" in check_links(text)[0]
