@@ -17,13 +17,17 @@ class PlannedEmail(TypedDict):
     text: str
 
 
-def fill(issue: Issue, subscriber: Subscriber) -> str:
-    """The issue body for one subscriber, with every placeholder filled."""
+def fill_text(issue: Issue, first_name: str) -> str:
+    """The issue body for one reader, with every placeholder filled."""
     return (
-        issue.personalize(subscriber.first_name)
+        issue.personalize(first_name)
         .replace("{{company_address}}", COMPANY_ADDRESS)
         .replace("{{unsubscribe_url}}", UNSUBSCRIBE_URL)
     )
+
+
+def fill(issue: Issue, subscriber: Subscriber) -> str:
+    return fill_text(issue, subscriber.first_name)
 
 
 def build_plan(issue: Issue, subscribers: list[Subscriber]) -> list[PlannedEmail]:

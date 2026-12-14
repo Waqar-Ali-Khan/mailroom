@@ -12,7 +12,8 @@ from pathlib import Path
 from mailroom.checks import check_issue
 from mailroom.dates import next_send_date
 from mailroom.issue import Issue, read_issue
-from mailroom.plan import build_plan, write_plan
+from mailroom.mailer import Mailer, SendRefused, Settings
+from mailroom.plan import build_plan, fill_text, write_plan
 from mailroom.subscribers import (
     SUBSCRIBERS_FILE,
     BadRows,
@@ -56,6 +57,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--subscribers", default=SUBSCRIBERS_FILE, help=f"subscriber CSV (default {SUBSCRIBERS_FILE})")
     p.add_argument("--outbox", default="outbox", help="folder for plan.json (default outbox)")
     run_date_option(p)
+
+    p = sub.add_parser("send-one", help="send one checked issue to one practice address")
+    p.add_argument("issue", help="path to the issue file, e.g. issues/issue-01.md")
+    p.add_argument("--to", required=True, help="recipient, e.g. delivered@resend.dev")
+    p.add_argument("--first-name", default="there", help="name for {{first_name}} (default: there)")
     return parser
 
 
@@ -143,6 +149,28 @@ def run(args: argparse.Namespace, run_date: date) -> int:
         plan = build_plan(Issue.from_text(text), load_subscribers(args.subscribers))
         path = write_plan(plan, Path(args.outbox))
         print(f"Planned {len(plan)} emails for {run_date}: {path.as_posix()}")
+        return EXIT_OK
+
+    if args.command == "send-one":
+        try:
+            text = read_issue(args.issue)
+        except OSError:
+            return stop(f"Cannot read the issue file {args.issue}: check the name and try again.")
+        problems = check_issue(text)
+        if problems:
+            for problem in problems:
+                print(problem)
+            print("Not sent: fix the issue first.")
+            return EXIT_PROBLEMS
+        issue = Issue.from_text(text)
+        try:
+            mailer = Mailer(Settings.from_env())
+            result = mailer.send(args.to, issue.subject or "", fill_text(issue, args.first_name))
+            print(f"Status {result.status}, id {result.id}")
+            stored = mailer.fetch(result.id)
+            print(f"Fetched back: {stored.get('status')} to {', '.join(stored.get('to', []))}: {stored.get('subject')}")
+        except SendRefused as error:
+            return stop(str(error))
         return EXIT_OK
 
     return EXIT_STOPPED
