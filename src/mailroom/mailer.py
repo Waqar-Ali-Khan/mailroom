@@ -19,8 +19,54 @@ LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 ALLOWED_DOMAINS = ("example.com", "resend.dev")
 
 
+START_SERVER = "npx emulate@0.12.3 start --service resend"
+
+
 class SendRefused(Exception):
     """A guard stopped the send before any request was made."""
+
+
+class SendFailed(Exception):
+    """The request was made but did not succeed. The message is one plain sentence."""
+
+
+class Rejected(SendFailed):
+    """The server said no (4xx). Sending the same thing again would fail the same way: never retry."""
+
+
+class EmailNotFound(SendFailed):
+    """GET /emails/{id} returned 404."""
+
+
+class ServerDown(SendFailed):
+    """No connection to the practice server."""
+
+
+class ServerTrouble(SendFailed):
+    """The server failed (5xx) or was too slow."""
+
+
+def server_message(response: httpx.Response) -> str:
+    try:
+        return str(response.json().get("message") or response.reason_phrase)
+    except ValueError:
+        return response.text.strip() or response.reason_phrase
+
+
+def raise_for_problem(response: httpx.Response, email_id: str | None = None) -> None:
+    """Turn a failed response into one clear SendFailed."""
+    status = response.status_code
+    if status < 400:
+        return
+    message = server_message(response)
+    if status == 404 and email_id is not None:
+        raise EmailNotFound(f"The email id {email_id} is unknown to the practice server ({message}).")
+    if status == 401 or status == 403:
+        # The practice server ignores the key; the real service answers 401.
+        raise Rejected(f"The server refused the API key ({status}: {message}). Check RESEND_API_KEY.")
+    if 400 <= status < 500:
+        raise Rejected(f"The server rejected the email ({status}): {message}")
+    raise ServerTrouble(f"The server had a problem ({status}): {message}")
 
 
 @dataclass(frozen=True)
@@ -71,17 +117,28 @@ class Mailer:
             transport=transport,
         )
 
+    def request(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
+        try:
+            return self.client.request(method, path, **kwargs)
+        except httpx.ConnectError:
+            raise ServerDown(
+                f"The practice mail server is not running at {self.settings.api_url}. "
+                f"Start it in another terminal with: {START_SERVER}"
+            ) from None
+        except httpx.TimeoutException:
+            raise ServerTrouble(f"The practice mail server at {self.settings.api_url} did not answer in time.") from None
+
     def send(self, to: str, subject: str, text: str) -> SendResult:
         check_recipient(to)
-        response = self.client.post(
-            "/emails", json={"from": FROM_ADDRESS, "to": to, "subject": subject, "text": text}
+        response = self.request(
+            "POST", "/emails", json={"from": FROM_ADDRESS, "to": to, "subject": subject, "text": text}
         )
-        response.raise_for_status()
+        raise_for_problem(response)
         return SendResult(response.status_code, response.json()["id"])
 
     def fetch(self, email_id: str) -> dict[str, Any]:
-        response = self.client.get(f"/emails/{email_id}")
-        response.raise_for_status()
+        response = self.request("GET", f"/emails/{email_id}")
+        raise_for_problem(response, email_id=email_id)
         return response.json()
 
     def close(self) -> None:

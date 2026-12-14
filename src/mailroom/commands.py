@@ -12,7 +12,7 @@ from pathlib import Path
 from mailroom.checks import check_issue
 from mailroom.dates import next_send_date
 from mailroom.issue import Issue, read_issue
-from mailroom.mailer import Mailer, SendRefused, Settings
+from mailroom.mailer import Mailer, SendFailed, SendRefused, ServerDown, Settings
 from mailroom.plan import build_plan, fill_text, write_plan
 from mailroom.subscribers import (
     SUBSCRIBERS_FILE,
@@ -62,6 +62,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("issue", help="path to the issue file, e.g. issues/issue-01.md")
     p.add_argument("--to", required=True, help="recipient, e.g. delivered@resend.dev")
     p.add_argument("--first-name", default="there", help="name for {{first_name}} (default: there)")
+
+    p = sub.add_parser("fetch", help="look up one sent email on the practice server by id")
+    p.add_argument("id", help="the id printed by send-one")
     return parser
 
 
@@ -169,8 +172,22 @@ def run(args: argparse.Namespace, run_date: date) -> int:
             print(f"Status {result.status}, id {result.id}")
             stored = mailer.fetch(result.id)
             print(f"Fetched back: {stored.get('status')} to {', '.join(stored.get('to', []))}: {stored.get('subject')}")
-        except SendRefused as error:
+        except (SendRefused, ServerDown) as error:
             return stop(str(error))
+        except SendFailed as error:
+            print(error, file=sys.stderr)
+            return EXIT_PROBLEMS
+        return EXIT_OK
+
+    if args.command == "fetch":
+        try:
+            stored = Mailer(Settings.from_env()).fetch(args.id)
+        except (SendRefused, ServerDown) as error:
+            return stop(str(error))
+        except SendFailed as error:
+            print(error, file=sys.stderr)
+            return EXIT_PROBLEMS
+        print(f"{stored.get('id')}: {stored.get('status')} to {', '.join(stored.get('to', []))}: {stored.get('subject')}")
         return EXIT_OK
 
     return EXIT_STOPPED

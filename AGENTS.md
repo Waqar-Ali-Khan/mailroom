@@ -21,6 +21,13 @@ it goes out, and sends it to a practice mail server.
   27 UTF-8 bytes. One rule everywhere, simple to test, a little strict on
   emoji. Pinned by tests in `tests/test_checks.py`.
 
+## Sending
+- Only ever send to a practice server on this machine, and only to
+  @example.com or @resend.dev addresses. The code refuses anything else.
+- Never retry a 4xx: the server has said no, and asking again gets the
+  same answer (or worse, a duplicate). Show the server's message instead.
+- Tests never need the practice server running (use httpx.MockTransport).
+
 ## Data
 - `data/` holds made-up practice data only. Never put real people's
   details in this repository.
