@@ -1,10 +1,17 @@
-﻿"""Rules 2-5 from docs/email-rules.md, and the `check` command."""
+"""Rules 2-5 from docs/email-rules.md, and the `check` command."""
 
 from pathlib import Path
 
 import pytest
 
-from mailroom.checks import check_footer, check_greeting, check_issue, check_links, check_preview
+from mailroom.checks import (
+    check_footer,
+    check_greeting,
+    check_issue,
+    check_links,
+    check_preview,
+    check_preview_not_subject,
+)
 from mailroom.commands import main
 
 GOOD = Path("issues/issue-01.md").read_text(encoding="utf-8")
@@ -78,6 +85,40 @@ def test_missing_footer_is_a_problem():
 def test_footer_without_unsubscribe_is_a_problem():
     text = GOOD.replace("Unsubscribe: {{unsubscribe_url}}", "")
     assert len(check_footer(text)) == 1
+
+
+# Rule 6 (Step 20): the preview must not repeat the subject.
+
+
+def with_preview(preview: str) -> str:
+    return GOOD.replace(
+        "Preview: Your monthly tea box, chosen by our blenders. Founding members get the first box free.",
+        f"Preview: {preview}",
+    )
+
+
+def test_preview_that_repeats_the_subject_is_a_problem() -> None:
+    problems = check_preview_not_subject(with_preview("The Steep Club opens Monday"))
+    assert len(problems) == 1
+    assert "repeats the subject" in problems[0]
+
+
+def test_preview_that_starts_with_the_subject_is_a_problem() -> None:
+    text = with_preview("The Steep Club opens Monday, and your first box is free.")
+    assert len(check_preview_not_subject(text)) == 1
+
+
+def test_repeat_is_found_whatever_the_case_and_spacing() -> None:
+    text = with_preview("the steep club   OPENS monday!")
+    assert len(check_preview_not_subject(text)) == 1
+
+
+def test_different_preview_is_fine() -> None:
+    assert check_preview_not_subject(GOOD) == []
+
+
+def test_check_issue_includes_the_new_rule() -> None:
+    assert any("repeats the subject" in p for p in check_issue(with_preview("The Steep Club opens Monday")))
 
 
 # The `check` command.
