@@ -55,3 +55,8 @@ def test_full_name_without_a_last_name_is_just_the_first_name() -> None:
         consent="waitlist form",
     )
     assert mononym.full_name == "Ines"
+
+
+def test_misc() -> None:
+    ayesha = load_subscribers("data/subscribers.csv")[0]
+    assert ayesha.group == "tea-curious"
