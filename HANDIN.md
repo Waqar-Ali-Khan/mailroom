@@ -23,6 +23,8 @@ Tick a box once you have checked it yourself.
 | 22: Reviewer | [#5 REVIEW.md](https://github.com/Waqar-Ali-Khan/mailroom/pull/5) | Merged |
 | 22: Reviewer | [#6 Claude reviews every PR](https://github.com/Waqar-Ali-Khan/mailroom/pull/6) | Merged |
 | 22: Rules | [#10 AGENTS.md pull request rules](https://github.com/Waqar-Ali-Khan/mailroom/pull/10) | Merged |
+| 22: Modify | [#23 REVIEW.md rule 9: tests are named for their behaviour](https://github.com/Waqar-Ali-Khan/mailroom/pull/23) | Merged |
+| 22: Modify | [#24 Break-it: a test named `test_misc`](https://github.com/Waqar-Ali-Khan/mailroom/pull/24) | Closed on purpose: checks passed, Claude's review flagged rule 9 |
 | 23: Human approval | [#16 CODEOWNERS for the sending code](https://github.com/Waqar-Ali-Khan/mailroom/pull/16) | Merged |
 | 23: Human approval | [#17 A sending-code change](https://github.com/Waqar-Ali-Khan/mailroom/pull/17) | Merged after @syed-shahzaib-tayyab approved; blocked until then |
 | 23: Human approval | [#18 An issue-only change](https://github.com/Waqar-Ali-Khan/mailroom/pull/18) | Merged; never needed the code owner |
@@ -34,14 +36,19 @@ Tick a box once you have checked it yourself.
 
 PR #4 was an early break-it test, closed and redone properly as #8.
 
+Also merged after a check against the brief:
+[#20](https://github.com/Waqar-Ali-Khan/mailroom/pull/20) AGENTS.md gains the rules from Steps 1 to 17,
+[#21](https://github.com/Waqar-Ali-Khan/mailroom/pull/21) `sent.json` goes through a model (Step 14's rule),
+[#22](https://github.com/Waqar-Ali-Khan/mailroom/pull/22) Step 10 Modify, `Subscriber.full_name`.
+
 ## Finish line
 
 | Check | How you show it | Status |
 |---|---|---|
 | Every command works on a fresh clone | A classmate clones the repository and runs `uv run mailroom --help` | [ ] Needs the classmate (checked by us on a fresh clone of main: works) |
-| Tests and types are clean | `uv run pytest` and `uv run pyright` pass on main | [x] 172 passed, 0 errors |
+| Tests and types are clean | `uv run pytest` and `uv run pyright` pass on main | [x] 176 passed, 0 errors |
 | The checks are green on main | The latest GitHub run is green, and a bad issue fails it | [x] Green; PR #8 and PR #11 showed a bad issue failing |
-| Reviewed pull requests | At least three merged, each with evidence | [x] 16 merged |
+| Reviewed pull requests | At least three merged, each with evidence | [x] 20 merged |
 | Releases | `v1.0`, `v1.0.1` and `v1.1` | [x] [Releases](https://github.com/Waqar-Ali-Khan/mailroom/releases) |
 | Honest predictions | `notes/predictions.md` has one for every step, never changed after the run | [ ] **Empty: only you can write these** |
 | The studio uses Mailroom | Step 26's check passes in the studio | [ ] Hooks merged and tested; run the live test and take the screenshot |
