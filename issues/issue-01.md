@@ -9,7 +9,7 @@ As a founding member, your first box is on us. Pick your teas, skip a month when
 
 [Join The Steep Club](https://kettlebird.example/steep-club)
 
-Steep well,
+Steep slowly,
 The Kettlebird Tea team
 
 You're getting this because you joined the Kettlebird Tea waitlist.
