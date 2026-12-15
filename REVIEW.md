@@ -42,6 +42,11 @@ suggest the fix. If nothing is wrong, say so in one line. Don't invent problems.
 8. **Only `commands.py` prints or reads today's date.** Other modules
    return values and take the run date as an argument. Flag `print(`,
    `date.today()` or `datetime.now()` outside `src/mailroom/commands.py`.
+9. **Every test is named for the behaviour it checks.** A reader should
+   know what is expected from the name alone, as in
+   `test_report_counts_8_per_group_for_24_subscribers`. Flag names like
+   `test_1`, `test_misc`, `test_it_works` or `test_new_stuff`, and suggest
+   a name that says the behaviour.
 
 ## 2. Errors and messages
 
