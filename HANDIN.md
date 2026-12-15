@@ -1,0 +1,61 @@
+# Hand-in checklist
+
+Everything the brief asks you to hand in, with the links filled in.
+Tick a box once you have checked it yourself.
+
+## What to hand in
+
+| Steps | Hand in | Link |
+|---|---|---|
+| 0 to 18 | The repository's address | https://github.com/Waqar-Ali-Khan/mailroom |
+| 19 to 25 | The address of each pull request | See the table below |
+| 26 | A screenshot of Mailroom's message in the studio, and the studio's commit | Screenshot: **to do** (save it as `notes/step-26-screenshot.png`). Studio commit: `2937ce0` ([studio PR #2](https://github.com/Waqar-Ali-Khan/email-studio-lab/pull/2), private repo) |
+
+## Pull requests, Steps 19 to 25
+
+| Step | Pull request | State |
+|---|---|---|
+| 19: First pull request | [#1 Send log and `mailroom report`](https://github.com/Waqar-Ali-Khan/mailroom/pull/1) | Merged |
+| 20: Evidence | [#2 Preview must not repeat the subject](https://github.com/Waqar-Ali-Khan/mailroom/pull/2) | Merged |
+| 20: Evidence | [#7 Pull request template that asks for evidence](https://github.com/Waqar-Ali-Khan/mailroom/pull/7) | Merged |
+| 21: Checks that block | [#3 Run tests, types and issue check on every PR](https://github.com/Waqar-Ali-Khan/mailroom/pull/3) | Merged |
+| 21: Checks that block | [#8 Break-it, then fix on the same branch](https://github.com/Waqar-Ali-Khan/mailroom/pull/8) | Closed on purpose: blocked while red, green after the fix |
+| 22: Reviewer | [#5 REVIEW.md](https://github.com/Waqar-Ali-Khan/mailroom/pull/5) | Merged |
+| 22: Reviewer | [#6 Claude reviews every PR](https://github.com/Waqar-Ali-Khan/mailroom/pull/6) | Merged |
+| 22: Rules | [#10 AGENTS.md pull request rules](https://github.com/Waqar-Ali-Khan/mailroom/pull/10) | Merged |
+| 23: Human approval | **Not done yet**: needs a classmate's GitHub account | |
+| 24: After the merge | [#11 Break-it: an http link](https://github.com/Waqar-Ali-Khan/mailroom/pull/11) | Merged (the bad merge) |
+| 24: After the merge | [#12 Revert of #11](https://github.com/Waqar-Ali-Khan/mailroom/pull/12) | Merged |
+| 24: After the merge | [#13 The link check requires https](https://github.com/Waqar-Ali-Khan/mailroom/pull/13) | Merged |
+| 24: After the merge | [#14 AGENTS.md revert rule](https://github.com/Waqar-Ali-Khan/mailroom/pull/14) | Merged |
+| 25: Guard for Claude Code | [#9 `mailroom guard`](https://github.com/Waqar-Ali-Khan/mailroom/pull/9) | Merged |
+
+PR #4 was an early break-it test, closed and redone properly as #8.
+
+## Finish line
+
+| Check | How you show it | Status |
+|---|---|---|
+| Every command works on a fresh clone | A classmate clones the repository and runs `uv run mailroom --help` | [ ] Needs the classmate (checked by us on a fresh clone of main: works) |
+| Tests and types are clean | `uv run pytest` and `uv run pyright` pass on main | [x] 172 passed, 0 errors |
+| The checks are green on main | The latest GitHub run is green, and a bad issue fails it | [x] Green; PR #8 and PR #11 showed a bad issue failing |
+| Reviewed pull requests | At least three merged, each with evidence | [x] 12 merged |
+| Releases | `v1.0`, `v1.0.1` and `v1.1` | [x] [Releases](https://github.com/Waqar-Ali-Khan/mailroom/releases) |
+| Honest predictions | `notes/predictions.md` has one for every step, never changed after the run | [ ] **Empty: only you can write these** |
+| The studio uses Mailroom | Step 26's check passes in the studio | [ ] Hooks merged and tested; run the live test and take the screenshot |
+
+## Still to do (only you)
+
+- [ ] **How I learn** (Step 0): add a section called `How I learn` to
+      AGENTS.md: how far you have read in the course, that Claude writes
+      only with what you have learned, and that it asks you to predict
+      anything new. AGENTS.md does not have this section yet.
+- [ ] **Predictions** in `notes/predictions.md`, in your own words.
+- [ ] **Step 26 live test**: in a new Claude Code session in
+      `email-studio-lab`, ask for the subject "Your first Steep Club box
+      ships Monday, and it is lovely", insist it stays exactly as written,
+      and screenshot Mailroom's message.
+- [ ] **Step 23**: once a classmate has a GitHub account, add them as a
+      collaborator, add CODEOWNERS for the sending code, require a code
+      owner's approval on main, and open two small pull requests (one
+      changing sending code, one changing only an issue).
