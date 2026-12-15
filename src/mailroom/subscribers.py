@@ -28,6 +28,11 @@ class Subscriber(BaseModel):
     joined_on: date
     consent: NonEmpty
 
+    @property
+    def full_name(self) -> str:
+        """First and last name, or just the first name when there is no last name."""
+        return f"{self.first_name} {self.last_name}".strip()
+
 
 @dataclass
 class RowResult:
