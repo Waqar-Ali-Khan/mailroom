@@ -8,6 +8,9 @@ Retry rule: retry only when trying again can help (no connection, a
 timeout, 429 Too Many Requests, or a 5xx), at most 3 tries with growing
 waits. Never retry any other 4xx. Every send carries an idempotency key
 built from the issue and the recipient, so a retry can never send twice.
+
+This is sending code: a change here needs a code owner's approval
+(see .github/CODEOWNERS).
 """
 
 import os
