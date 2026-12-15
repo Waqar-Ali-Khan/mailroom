@@ -38,3 +38,20 @@ def test_issue_from_text_without_headers() -> None:
     assert issue.subject is None
     assert issue.preview is None
     assert issue.links == []
+
+
+def test_full_name_joins_first_and_last_name() -> None:
+    ayesha = load_subscribers("data/subscribers.csv")[0]
+    assert ayesha.full_name == "Ayesha Khan"
+
+
+def test_full_name_without_a_last_name_is_just_the_first_name() -> None:
+    mononym = Subscriber(
+        first_name="Ines",
+        last_name="",
+        email="ines@example.com",
+        group="tea-curious",
+        joined_on=date(2026, 10, 1),
+        consent="waitlist form",
+    )
+    assert mononym.full_name == "Ines"
