@@ -23,7 +23,9 @@ Tick a box once you have checked it yourself.
 | 22: Reviewer | [#5 REVIEW.md](https://github.com/Waqar-Ali-Khan/mailroom/pull/5) | Merged |
 | 22: Reviewer | [#6 Claude reviews every PR](https://github.com/Waqar-Ali-Khan/mailroom/pull/6) | Merged |
 | 22: Rules | [#10 AGENTS.md pull request rules](https://github.com/Waqar-Ali-Khan/mailroom/pull/10) | Merged |
-| 23: Human approval | **Not done yet**: needs a classmate's GitHub account | |
+| 23: Human approval | [#16 CODEOWNERS for the sending code](https://github.com/Waqar-Ali-Khan/mailroom/pull/16) | Merged |
+| 23: Human approval | [#17 A sending-code change](https://github.com/Waqar-Ali-Khan/mailroom/pull/17) | Merged after @syed-shahzaib-tayyab approved; blocked until then |
+| 23: Human approval | [#18 An issue-only change](https://github.com/Waqar-Ali-Khan/mailroom/pull/18) | Merged; never needed the code owner |
 | 24: After the merge | [#11 Break-it: an http link](https://github.com/Waqar-Ali-Khan/mailroom/pull/11) | Merged (the bad merge) |
 | 24: After the merge | [#12 Revert of #11](https://github.com/Waqar-Ali-Khan/mailroom/pull/12) | Merged |
 | 24: After the merge | [#13 The link check requires https](https://github.com/Waqar-Ali-Khan/mailroom/pull/13) | Merged |
@@ -39,7 +41,7 @@ PR #4 was an early break-it test, closed and redone properly as #8.
 | Every command works on a fresh clone | A classmate clones the repository and runs `uv run mailroom --help` | [ ] Needs the classmate (checked by us on a fresh clone of main: works) |
 | Tests and types are clean | `uv run pytest` and `uv run pyright` pass on main | [x] 172 passed, 0 errors |
 | The checks are green on main | The latest GitHub run is green, and a bad issue fails it | [x] Green; PR #8 and PR #11 showed a bad issue failing |
-| Reviewed pull requests | At least three merged, each with evidence | [x] 12 merged |
+| Reviewed pull requests | At least three merged, each with evidence | [x] 15 merged |
 | Releases | `v1.0`, `v1.0.1` and `v1.1` | [x] [Releases](https://github.com/Waqar-Ali-Khan/mailroom/releases) |
 | Honest predictions | `notes/predictions.md` has one for every step, never changed after the run | [ ] **Empty: only you can write these** |
 | The studio uses Mailroom | Step 26's check passes in the studio | [ ] Hooks merged and tested; run the live test and take the screenshot |
@@ -55,7 +57,9 @@ PR #4 was an early break-it test, closed and redone properly as #8.
       `email-studio-lab`, ask for the subject "Your first Steep Club box
       ships Monday, and it is lovely", insist it stays exactly as written,
       and screenshot Mailroom's message.
-- [ ] **Step 23**: once a classmate has a GitHub account, add them as a
-      collaborator, add CODEOWNERS for the sending code, require a code
-      owner's approval on main, and open two small pull requests (one
-      changing sending code, one changing only an issue).
+- [x] **Step 23**: classmate @syed-shahzaib-tayyab added as a
+      collaborator; CODEOWNERS covers the sending code; main requires a
+      code owner's approval. PR #17 (sending) waited for them, PR #18
+      (issue) did not.
+- [ ] **Fresh clone**: the classmate clones the repository and runs
+      `uv run mailroom --help`.
