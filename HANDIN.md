@@ -45,7 +45,7 @@ Also merged after a check against the brief:
 
 | Check | How you show it | Status |
 |---|---|---|
-| Every command works on a fresh clone | A classmate clones the repository and runs `uv run mailroom --help` | [ ] Needs the classmate (checked by us on a fresh clone of main: works) |
+| Every command works on a fresh clone | A classmate clones the repository and runs `uv run mailroom --help` | [ ] Classmate's own run still to come. Meanwhile: every GitHub check starts from a clean machine, clones, installs with uv and runs `uv run mailroom` ([latest run on main](https://github.com/Waqar-Ali-Khan/mailroom/actions/runs/49542029059)), and a fresh clone on my machine runs `uv run mailroom --help` |
 | Tests and types are clean | `uv run pytest` and `uv run pyright` pass on main | [x] 176 passed, 0 errors |
 | The checks are green on main | The latest GitHub run is green, and a bad issue fails it | [x] Green; PR #8 and PR #11 showed a bad issue failing |
 | Reviewed pull requests | At least three merged, each with evidence | [x] 21 merged |
