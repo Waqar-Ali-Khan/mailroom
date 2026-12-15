@@ -55,10 +55,8 @@ Also merged after a check against the brief:
 
 ## Still to do (only you)
 
-- [ ] **How I learn** (Step 0): add a section called `How I learn` to
-      AGENTS.md: how far you have read in the course, that Claude writes
-      only with what you have learned, and that it asks you to predict
-      anything new. AGENTS.md does not have this section yet.
+- [x] **How I learn** (Step 0): added to AGENTS.md, completed up to 15.9
+      ([PR #26](https://github.com/Waqar-Ali-Khan/mailroom/pull/26)).
 - [x] **Predictions** in `notes/predictions.md` ([PR #27](https://github.com/Waqar-Ali-Khan/mailroom/pull/27)).
 - [x] **Step 26 live test**: done in a new session in `email-studio-lab`;
       screenshot in `notes/step-26-screenshot.png`.
