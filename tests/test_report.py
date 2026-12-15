@@ -73,8 +73,15 @@ def test_report_without_a_send_log_is_one_sentence(tmp_path: Path, capsys: pytes
 
 @pytest.mark.parametrize(
     "content",
-    ["", "{not json", '[{"id": "e1", "recipient": "tom.becker@example.com"}]', '{"id": "e1"}'],
-    ids=["empty", "not-json", "entry-missing-status", "not-a-list"],
+    [
+        "",
+        "{not json",
+        '[{"id": "e1", "recipient": "tom.becker@example.com"}]',
+        '{"id": "e1"}',
+        '[{"id": "e1", "recipient": 5, "status": "sent"}]',
+        '[{"id": "e1", "recipient": "tom.becker@example.com", "status": ["sent"]}]',
+    ],
+    ids=["empty", "not-json", "entry-missing-status", "not-a-list", "recipient-not-text", "status-not-text"],
 )
 def test_report_with_a_damaged_send_log_is_one_sentence(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], content: str

@@ -6,6 +6,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
+
 from mailroom.batch import Outcome
 from mailroom.subscribers import Subscriber
 
@@ -30,17 +32,30 @@ class DamagedLog(ValueError):
     """sent.json exists but is not a list of entries with a recipient and a status."""
 
 
+class SentEntry(BaseModel):
+    """One line of the send log. sent.json is outside data, so it goes through a model."""
+
+    model_config = ConfigDict(extra="allow")
+
+    id: str | None = None
+    recipient: str
+    status: str
+    error: str | None = None
+
+
+SENT_LOG = TypeAdapter(list[SentEntry])
+
+
 def read_sent(outbox: Path) -> list[dict[str, Any]]:
     """Raises FileNotFoundError if nothing has been sent yet, DamagedLog if the log is unreadable."""
     try:
-        entries = json.loads((outbox / SENT_FILE).read_text(encoding="utf-8-sig"))
-    except (json.JSONDecodeError, UnicodeDecodeError) as error:
+        text = (outbox / SENT_FILE).read_text(encoding="utf-8-sig")
+        entries = SENT_LOG.validate_json(text)
+    except UnicodeDecodeError as error:
         raise DamagedLog(str(error)) from error
-    if not isinstance(entries, list) or not all(
-        isinstance(e, dict) and "recipient" in e and "status" in e for e in entries
-    ):
-        raise DamagedLog("expected a list of entries, each with a recipient and a status")
-    return entries
+    except ValidationError as error:
+        raise DamagedLog("expected a list of entries, each with a recipient and a status") from error
+    return [entry.model_dump(exclude_unset=True) for entry in entries]
 
 
 @dataclass
