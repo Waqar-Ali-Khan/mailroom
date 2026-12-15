@@ -9,11 +9,29 @@ it goes out, and sends it to a practice mail server.
 - Never install packages with pip; use `uv add <package>`.
 
 ## How we work
-- Test first: write or change the test, watch it fail, then make it pass.
-- Never change an expected answer in a test just to make it pass.
+- Behaviors first: I give the expected answers, you write them as checks,
+  show them failing, then write the code. (Step 1)
+- I decide the test cases and their answers. Never change an expected
+  answer to make a test pass. (Step 5)
+- When something breaks, show me the full error before changing anything.
+  (Step 3)
 - Keep changes small: one behaviour per step, one commit per step.
 - Before each run, write a prediction in `notes/predictions.md`.
   Never edit a prediction after the run.
+
+## Code
+- Never read today's date inside the logic. Pass the run date in. (Step 2)
+- One module per job. Only the commands module prints. (Step 8)
+- Every function has type hints, and pyright must be clean. (Step 9)
+- Pass Subscriber and Issue objects around, never raw rows or raw text.
+  (Step 10)
+- Data from outside goes through the model before any code uses it.
+  (Step 11)
+- The model checks the shape. Our own rules check the meaning. (Step 12)
+- Report every problem with its row. No traceback for a user's mistake.
+  (Step 13)
+- JSON read from a file is outside data: it goes through a model too.
+  (Step 14)
 
 ## Pull requests
 - Every change goes on a branch and arrives as a pull request. Nobody
@@ -35,8 +53,11 @@ it goes out, and sends it to a practice mail server.
   emoji. Pinned by tests in `tests/test_checks.py`.
 
 ## Sending
+- The key and the address come from the environment (`RESEND_API_KEY`,
+  `RESEND_API_URL`). Sending works only against localhost. (Step 15)
 - Only ever send to a practice server on this machine, and only to
   @example.com or @resend.dev addresses. The code refuses anything else.
+- Send with a limit on how many at once. (Step 17)
 - Never retry a 4xx: the server has said no, and asking again gets the
   same answer (or worse, a duplicate). Show the server's message instead.
 - Retry only no connection, a timeout, 429 or a 5xx: at most 3 tries,
