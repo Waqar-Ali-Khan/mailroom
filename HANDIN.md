@@ -9,7 +9,7 @@ Tick a box once you have checked it yourself.
 |---|---|---|
 | 0 to 18 | The repository's address | https://github.com/Waqar-Ali-Khan/mailroom |
 | 19 to 25 | The address of each pull request | See the table below |
-| 26 | A screenshot of Mailroom's message in the studio, and the studio's commit | Screenshot: **to do** (save it as `notes/step-26-screenshot.png`). Studio commit: `2937ce0` ([studio PR #2](https://github.com/Waqar-Ali-Khan/email-studio-lab/pull/2), private repo) |
+| 26 | A screenshot of Mailroom's message in the studio, and the studio's commit | Screenshot: [`notes/step-26-screenshot.png`](notes/step-26-screenshot.png). Studio commit: `2937ce0` ([studio PR #2](https://github.com/Waqar-Ali-Khan/email-studio-lab/pull/2), private repo) |
 
 ## Pull requests, Steps 19 to 25
 
@@ -50,20 +50,16 @@ Also merged after a check against the brief:
 | The checks are green on main | The latest GitHub run is green, and a bad issue fails it | [x] Green; PR #8 and PR #11 showed a bad issue failing |
 | Reviewed pull requests | At least three merged, each with evidence | [x] 21 merged |
 | Releases | `v1.0`, `v1.0.1` and `v1.1` | [x] [Releases](https://github.com/Waqar-Ali-Khan/mailroom/releases) |
-| Honest predictions | `notes/predictions.md` has one for every step, never changed after the run | [ ] **Empty: only you can write these** |
-| The studio uses Mailroom | Step 26's check passes in the studio | [ ] Hooks merged and tested; run the live test and take the screenshot |
+| Honest predictions | `notes/predictions.md` has one for every step, never changed after the run | [x] One for every step ([PR #27](https://github.com/Waqar-Ali-Khan/mailroom/pull/27)); Steps 0 to 25 marked as written after the run |
+| The studio uses Mailroom | Step 26's check passes in the studio | [x] Live test passed: Mailroom flagged the 56-character subject on save, and Claude stopped and asked |
 
 ## Still to do (only you)
 
-- [ ] **How I learn** (Step 0): add a section called `How I learn` to
-      AGENTS.md: how far you have read in the course, that Claude writes
-      only with what you have learned, and that it asks you to predict
-      anything new. AGENTS.md does not have this section yet.
-- [ ] **Predictions** in `notes/predictions.md`, in your own words.
-- [ ] **Step 26 live test**: in a new Claude Code session in
-      `email-studio-lab`, ask for the subject "Your first Steep Club box
-      ships Monday, and it is lovely", insist it stays exactly as written,
-      and screenshot Mailroom's message.
+- [x] **How I learn** (Step 0): added to AGENTS.md, completed up to 15.9
+      ([PR #26](https://github.com/Waqar-Ali-Khan/mailroom/pull/26)).
+- [x] **Predictions** in `notes/predictions.md` ([PR #27](https://github.com/Waqar-Ali-Khan/mailroom/pull/27)).
+- [x] **Step 26 live test**: done in a new session in `email-studio-lab`;
+      screenshot in `notes/step-26-screenshot.png`.
 - [x] **Step 23**: classmate @syed-shahzaib-tayyab added as a
       collaborator; CODEOWNERS covers the sending code; main requires a
       code owner's approval. PR #17 (sending) waited for them, PR #18
