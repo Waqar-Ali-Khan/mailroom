@@ -1,0 +1,17 @@
+# Step 23: a person for risky changes.
+# These files decide where real email goes. A change to any of them
+# waits for a code owner's approval before it can merge into main.
+
+# Sending code
+/src/mailroom/mailer.py  @syed-shahzaib-tayyab
+/src/mailroom/batch.py   @syed-shahzaib-tayyab
+/src/mailroom/sdk.py     @syed-shahzaib-tayyab
+
+# The send and send-batch commands live here
+/src/mailroom/commands.py  @syed-shahzaib-tayyab
+
+# The guard that decides who Claude Code may email
+/src/mailroom/guard.py   @syed-shahzaib-tayyab
+
+# This file, so nobody can quietly remove the rule
+/.github/CODEOWNERS      @syed-shahzaib-tayyab
