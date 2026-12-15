@@ -41,7 +41,7 @@ PR #4 was an early break-it test, closed and redone properly as #8.
 | Every command works on a fresh clone | A classmate clones the repository and runs `uv run mailroom --help` | [ ] Needs the classmate (checked by us on a fresh clone of main: works) |
 | Tests and types are clean | `uv run pytest` and `uv run pyright` pass on main | [x] 172 passed, 0 errors |
 | The checks are green on main | The latest GitHub run is green, and a bad issue fails it | [x] Green; PR #8 and PR #11 showed a bad issue failing |
-| Reviewed pull requests | At least three merged, each with evidence | [x] 15 merged |
+| Reviewed pull requests | At least three merged, each with evidence | [x] 16 merged |
 | Releases | `v1.0`, `v1.0.1` and `v1.1` | [x] [Releases](https://github.com/Waqar-Ali-Khan/mailroom/releases) |
 | Honest predictions | `notes/predictions.md` has one for every step, never changed after the run | [ ] **Empty: only you can write these** |
 | The studio uses Mailroom | Step 26's check passes in the studio | [ ] Hooks merged and tested; run the live test and take the screenshot |
