@@ -4,6 +4,14 @@ Mailroom is a small Python command-line tool for the Kettlebird Tea
 "Steep Club" newsletter. It counts subscribers, checks an issue before
 it goes out, and sends it to a practice mail server.
 
+## How I learn
+- I am new to Python. I have completed up to 15.9 of The AI Agent Factory,
+  and I update this number as I learn.
+- Write only with what I have learned. If something new would really help,
+  stop and tell me its name in one line. I decide.
+- When the code uses something new, show me that piece first and ask me to
+  predict what it does.
+
 ## Project
 - Python 3.12+, managed with uv. Run everything with `uv run ...`.
 - Never install packages with pip; use `uv add <package>`.
